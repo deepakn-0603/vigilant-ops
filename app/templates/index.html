@@ -51,6 +51,29 @@
       overflow: hidden;
       pointer-events: none;
     }
+    .security-watermark-layer { isolation: isolate; }
+    .security-rings {
+      position: absolute;
+      border: 1px solid rgba(16, 185, 129, .15);
+      border-radius: 9999px;
+    }
+    .security-ring-outer { width: min(620px, 92vw); aspect-ratio: 1; }
+    .security-ring-inner { width: min(500px, 78vw); aspect-ratio: 1; }
+    .security-halo {
+      width: min(520px, 84vw);
+      aspect-ratio: 1;
+      border-radius: 9999px;
+      background: linear-gradient(45deg, rgba(52, 211, 153, .25), rgba(34, 211, 238, .2), rgba(129, 140, 248, .25));
+      filter: blur(90px);
+      animation: pulse 5s ease-in-out infinite;
+    }
+    .security-shield {
+      position: absolute;
+      width: min(420px, 70vw);
+      height: min(420px, 70vw);
+      color: rgba(5, 150, 105, .11);
+      filter: drop-shadow(0 0 35px rgba(16, 185, 129, .28));
+    }
     .ambient-blob { position: absolute; border-radius: 9999px; filter: blur(120px); }
     .ambient-emerald { top: -8rem; left: -6rem; width: 31.25rem; height: 31.25rem; background: rgba(110, 231, 183, .3); }
     .ambient-indigo { top: 33.333%; right: -8rem; width: 37.5rem; height: 37.5rem; background: rgba(165, 180, 252, .25); filter: blur(120px); }
@@ -63,14 +86,14 @@
     }
     .scanline { background: linear-gradient(90deg, transparent, rgba(85, 230, 165, .55), transparent); }
     .glass-panel {
-      background: rgba(255, 255, 255, .65);
+      background: rgba(255, 255, 255, .6);
       -webkit-backdrop-filter: blur(24px);
       backdrop-filter: blur(24px);
       border-color: rgba(226, 232, 240, .8);
       box-shadow: 0 8px 30px rgba(15, 23, 42, .06), inset 0 1px 0 rgba(255, 255, 255, .7);
     }
     .glass-control {
-      background: rgba(255, 255, 255, .58);
+      background: rgba(255, 255, 255, .6);
       -webkit-backdrop-filter: blur(24px);
       backdrop-filter: blur(24px);
       border-color: rgba(226, 232, 240, .8);
@@ -86,11 +109,18 @@
       border-color: rgba(255, 255, 255, .1);
       box-shadow: 0 8px 32px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .05);
     }
+    .dark .security-rings { border-color: rgba(52, 211, 153, .15); }
+    .dark .security-halo {
+      background: linear-gradient(45deg, rgba(16, 185, 129, .2), rgba(6, 182, 212, .15), rgba(99, 102, 241, .2));
+    }
+    .dark .security-shield {
+      color: rgba(52, 211, 153, .14);
+      filter: drop-shadow(0 0 45px rgba(52, 211, 153, .35));
+    }
     .dark .sun-icon { display: block; }
     .dark .moon-icon { display: none; }
     html:not(.dark) .sun-icon { display: none; }
     html:not(.dark) .moon-icon { display: block; }
-    html:not(.dark) .security-watermark { color: rgba(16, 185, 129, .06); }
     html:not(.dark) .text-white, html:not(.dark) .text-slate-100, html:not(.dark) .text-slate-200 { color: #0f172a; }
     html:not(.dark) .text-slate-300 { color: #334155; }
     html:not(.dark) .text-slate-400 { color: #475569; }
@@ -123,16 +153,21 @@
   </style>
 </head>
 <body class="relative isolate min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-50 via-sky-50/70 to-indigo-50/80 text-slate-900 antialiased selection:bg-emerald-300/30 selection:text-emerald-900 dark:bg-[#050814] dark:bg-none dark:text-slate-100 dark:selection:bg-emerald-300/20 dark:selection:text-emerald-200">
-  <div class="ambient-layer" aria-hidden="true">
-    <div class="ambient-blob ambient-emerald"></div>
-    <div class="ambient-blob ambient-indigo"></div>
-    <div class="ambient-blob ambient-cyan"></div>
+  <div class="pointer-events-none fixed inset-0 -z-10 flex items-center justify-center overflow-hidden" aria-hidden="true">
+    <div class="absolute inset-0">
+      <div class="ambient-blob ambient-emerald"></div>
+      <div class="ambient-blob ambient-indigo"></div>
+      <div class="ambient-blob ambient-cyan"></div>
+    </div>
+    <div class="security-rings security-ring-outer"></div>
+    <div class="security-rings security-ring-inner"></div>
+    <div class="security-halo"></div>
+    <svg class="security-shield" viewBox="0 0 512 512" fill="none">
+      <path d="M256 32 64 108v128c0 118 80 201 192 244 112-43 192-126 192-244V108L256 32Z" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/>
+      <path d="m184 257 48 48 100-108" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
   </div>
   <div class="pointer-events-none fixed inset-0 z-0 cyber-grid" aria-hidden="true"></div>
-  <svg class="security-watermark pointer-events-none fixed inset-0 z-0 m-auto h-[min(82vh,900px)] w-[min(82vw,900px)] text-emerald-600/[.06] dark:text-emerald-400/[.04]" viewBox="0 0 512 512" fill="none" aria-hidden="true">
-    <path d="M256 32 64 108v128c0 118 80 201 192 244 112-43 192-126 192-244V108L256 32Z" stroke="currentColor" stroke-width="12" stroke-linejoin="round"/>
-    <path d="M184 248v-42a72 72 0 0 1 144 0v42m-158 0h172v130H170V248Zm86 48v34" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
   <header class="glass-panel sticky top-0 z-30 border-b border-white/10 shadow-2xl shadow-black/40">
     <div class="mx-auto flex min-h-[72px] max-w-[1600px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
       <a href="/" class="flex items-center gap-3" aria-label="Incident Command home">
