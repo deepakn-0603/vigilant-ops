@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from app.agent.graph import run_agent, stream_agent
 from app.config import settings
@@ -209,6 +209,14 @@ async def github_webhook(
         raise HTTPException(status_code=400, detail="Expected a GitHub event object")
 
     event_type = request.headers.get("X-GitHub-Event", "").lower()
+    if event_type == "ping" or "zen" in payload:
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "pong",
+                "message": "GitHub webhook verified",
+            },
+        )
     if not event_type:
         event_type = (
             "workflow_run"

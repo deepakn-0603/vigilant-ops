@@ -97,6 +97,30 @@ def test_push_and_non_failure_workflow_are_acknowledged_without_incident(
     assert successful.json()["status"] == "ignored"
 
 
+def test_github_ping_and_zen_payloads_are_verified_with_http_200(monkeypatch) -> None:
+    monkeypatch.setattr(main.settings, "github_webhook_secret", None)
+    expected = {
+        "status": "pong",
+        "message": "GitHub webhook verified",
+    }
+
+    with TestClient(main.app) as client:
+        ping = client.post(
+            "/webhooks/github",
+            headers={"X-GitHub-Event": "ping"},
+            json={},
+        )
+        zen = client.post(
+            "/webhooks/github",
+            json={"zen": "Keep it logically awesome."},
+        )
+
+    assert ping.status_code == 200
+    assert ping.json() == expected
+    assert zen.status_code == 200
+    assert zen.json() == expected
+
+
 def test_webhook_rejects_invalid_signature_when_secret_configured(monkeypatch) -> None:
     monkeypatch.setattr(
         main.settings,
