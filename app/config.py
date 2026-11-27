@@ -13,8 +13,16 @@ class Settings(BaseSettings):
 
     slack_webhook_url: SecretStr | None = None
     github_webhook_secret: SecretStr | None = None
+    github_token: SecretStr | None = None
+    default_github_repo: str | None = None
 
-    @field_validator("slack_webhook_url", "github_webhook_secret", mode="before")
+    @field_validator(
+        "slack_webhook_url",
+        "github_webhook_secret",
+        "github_token",
+        "default_github_repo",
+        mode="before",
+    )
     @classmethod
     def empty_secrets_are_unset(
         cls,

@@ -187,3 +187,19 @@ socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
 Readiness probe failed: database dependency unavailable
 deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
 
+2026-11-27T09:09:47.571707+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-27T09:11:00.031366+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
