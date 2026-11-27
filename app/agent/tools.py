@@ -21,6 +21,14 @@ def read_recent_logs(max_lines: int = 100) -> str:
     if max_lines < 1:
         raise ValueError("max_lines must be greater than zero")
 
+    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    if not LOG_FILE.exists():
+        LOG_FILE.touch()
+        return (
+            "No local application log entries recorded yet; rely on alert payload "
+            "and GitHub commit diff."
+        )
+
     with LOG_FILE.open("r", encoding="utf-8") as log_file:
         recent_logs = "".join(log_file.readlines()[-max_lines:])
     return scrub_sensitive_data(recent_logs)

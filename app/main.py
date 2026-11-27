@@ -6,6 +6,7 @@ import json
 import logging
 import time
 from collections.abc import Iterator
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -29,6 +30,7 @@ from app.schemas import AlertPayload, IncidentTrigger, RCAReport
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Incident Response Agent", version="0.1.0")
 TEMPLATE_FILE = Path(__file__).resolve().parent / "templates" / "index.html"
+LOG_FILE = Path(__file__).resolve().parents[1] / "logs" / "app.log"
 SCENARIOS = {
     "db_pool_exhaustion": simulate_db_crash,
     "bad_git_commit_deploy": simulate_bad_git_commit_deploy,
@@ -289,6 +291,24 @@ async def github_webhook(
             },
         },
     )
+    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with LOG_FILE.open("a", encoding="utf-8") as log_file:
+        log_file.write(
+            json.dumps(
+                {
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "level": "ERROR",
+                    "event": "github_workflow_failure",
+                    "repository": repository_name,
+                    "workflow": workflow_name,
+                    "branch": branch,
+                    "commit_sha": commit_sha,
+                    "failure_url": run_url or "",
+                },
+                separators=(",", ":"),
+            )
+            + "\n"
+        )
     background_tasks.add_task(_process_github_incident, incident_id, alert)
     return {"incident_id": incident_id, "status": "OPEN"}
 

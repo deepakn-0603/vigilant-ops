@@ -68,3 +68,18 @@ def test_read_recent_logs_scrubs_content_before_returning(
     assert "[REDACTED_EMAIL]" in result
     assert "[REDACTED_IP]" in result
     assert "[REDACTED_TOKEN]" in result
+
+
+def test_read_recent_logs_creates_missing_file_and_returns_fallback(
+    tmp_path, monkeypatch
+) -> None:
+    log_file = tmp_path / "logs" / "app.log"
+    monkeypatch.setattr(tools, "LOG_FILE", log_file)
+
+    result = tools.read_recent_logs()
+
+    assert log_file.is_file()
+    assert result == (
+        "No local application log entries recorded yet; rely on alert payload "
+        "and GitHub commit diff."
+    )

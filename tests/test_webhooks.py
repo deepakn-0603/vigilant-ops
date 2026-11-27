@@ -42,9 +42,11 @@ def _report() -> RCAReport:
     )
 
 
-def test_failed_workflow_creates_incident_and_runs_agent(monkeypatch) -> None:
+def test_failed_workflow_creates_incident_and_runs_agent(monkeypatch, tmp_path) -> None:
     called: list[object] = []
     notifications: list[RCAReport] = []
+    log_file = tmp_path / "logs" / "app.log"
+    monkeypatch.setattr(main, "LOG_FILE", log_file)
     monkeypatch.setattr(main, "run_agent", lambda alert: (called.append(alert), _report())[1])
     monkeypatch.setattr(main, "notify_slack", notifications.append)
     monkeypatch.setattr(main.settings, "github_webhook_secret", None)
@@ -71,6 +73,16 @@ def test_failed_workflow_creates_incident_and_runs_agent(monkeypatch) -> None:
     assert incident["status"] == "AWAITING_APPROVAL"
     assert incident["rca_report"] == _report().model_dump(mode="json")
     assert notifications == [_report()]
+    log_record = json.loads(log_file.read_text(encoding="utf-8").splitlines()[-1])
+    assert log_record["level"] == "ERROR"
+    assert log_record["event"] == "github_workflow_failure"
+    assert log_record["repository"] == "acme/incident-service"
+    assert log_record["workflow"] == "Deploy"
+    assert log_record["branch"] == "main"
+    assert log_record["commit_sha"] == "abc123def456"
+    assert log_record["failure_url"] == (
+        "https://github.com/acme/incident-service/actions/runs/42"
+    )
 
 
 def test_push_and_non_failure_workflow_are_acknowledged_without_incident(
