@@ -1,0 +1,189 @@
+2026-11-25T16:25:24.192617+00:00 ERROR [orders-api] Database connection pool exhausted
+Traceback (most recent call last):
+  File "app/routes/orders.py", line 84, in create_order
+    async with database_pool.acquire(timeout=5.0) as connection:
+  File "asyncpg/pool.py", line 868, in __aenter__
+    self.connection = await self.pool._acquire(timeout)
+  File "asyncpg/pool.py", line 572, in _acquire
+    raise exceptions.PoolAcquireTimeoutError()
+asyncpg.exceptions.PoolAcquireTimeoutError: Timed out acquiring a connection from the pool
+
+2026-11-25T17:30:42.221524+00:00 ERROR [orders-api] DB Connection Pool Exhausted
+Traceback (most recent call last):
+  File "app/routes/orders.py", line 84, in create_order
+    async with database_pool.acquire(timeout=5.0) as connection:
+  File "asyncpg/pool.py", line 868, in __aenter__
+    self.connection = await self.pool._acquire(timeout)
+  File "asyncpg/pool.py", line 572, in _acquire
+    raise exceptions.PoolAcquireTimeoutError()
+asyncpg.exceptions.PoolAcquireTimeoutError: Timed out acquiring a connection from the pool
+DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-25T17:34:26.293146+00:00 ERROR [orders-api] DB Connection Pool Exhausted
+Traceback (most recent call last):
+  File "app/routes/orders.py", line 84, in create_order
+    async with database_pool.acquire(timeout=5.0) as connection:
+  File "asyncpg/pool.py", line 868, in __aenter__
+    self.connection = await self.pool._acquire(timeout)
+  File "asyncpg/pool.py", line 572, in _acquire
+    raise exceptions.PoolAcquireTimeoutError()
+asyncpg.exceptions.PoolAcquireTimeoutError: Timed out acquiring a connection from the pool
+DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-25T17:36:28.123765+00:00 ERROR [orders-api] DB Connection Pool Exhausted
+Traceback (most recent call last):
+  File "app/routes/orders.py", line 84, in create_order
+    async with database_pool.acquire(timeout=5.0) as connection:
+  File "asyncpg/pool.py", line 868, in __aenter__
+    self.connection = await self.pool._acquire(timeout)
+  File "asyncpg/pool.py", line 572, in _acquire
+    raise exceptions.PoolAcquireTimeoutError()
+asyncpg.exceptions.PoolAcquireTimeoutError: Timed out acquiring a connection from the pool
+DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-25T17:44:20.374528+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-25T17:44:44.285731+00:00 ERROR [session-cache] Redis Memory Spike: maxmemory limit reached
+Traceback (most recent call last):
+  File "app/cache/session_store.py", line 119, in save_session
+    await redis.set(key, payload, ex=ttl)
+  File "redis/asyncio/client.py", line 611, in execute_command
+    return await connection.retry.call_with_retry(...)
+redis.exceptions.ResponseError: OOM command not allowed when used memory > 'maxmemory'.
+redis_memory_used_bytes=2147483648 redis_maxmemory_bytes=2147483648
+DEBUG leaked_token=Bearer demo-token-for-scrubber.invalid.signature
+
+2026-11-26T05:00:55.026247+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T05:02:19.268573+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T05:06:09.715312+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T05:12:16.643831+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T05:22:33.470329+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T05:28:05.301482+00:00 ERROR [orders-api] DB Connection Pool Exhausted
+Traceback (most recent call last):
+  File "app/routes/orders.py", line 84, in create_order
+    async with database_pool.acquire(timeout=5.0) as connection:
+  File "asyncpg/pool.py", line 868, in __aenter__
+    self.connection = await self.pool._acquire(timeout)
+  File "asyncpg/pool.py", line 572, in _acquire
+    raise exceptions.PoolAcquireTimeoutError()
+asyncpg.exceptions.PoolAcquireTimeoutError: Timed out acquiring a connection from the pool
+DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T05:31:35.413206+00:00 ERROR [session-cache] Redis Memory Spike: maxmemory limit reached
+Traceback (most recent call last):
+  File "app/cache/session_store.py", line 119, in save_session
+    await redis.set(key, payload, ex=ttl)
+  File "redis/asyncio/client.py", line 611, in execute_command
+    return await connection.retry.call_with_retry(...)
+redis.exceptions.ResponseError: OOM command not allowed when used memory > 'maxmemory'.
+redis_memory_used_bytes=2147483648 redis_maxmemory_bytes=2147483648
+DEBUG leaked_token=Bearer demo-token-for-scrubber.invalid.signature
+
+2026-11-26T05:47:30.834632+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T05:48:28.402870+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T06:20:38.105009+00:00 ERROR [orders-api] DB Connection Pool Exhausted
+Traceback (most recent call last):
+  File "app/routes/orders.py", line 84, in create_order
+    async with database_pool.acquire(timeout=5.0) as connection:
+  File "asyncpg/pool.py", line 868, in __aenter__
+    self.connection = await self.pool._acquire(timeout)
+  File "asyncpg/pool.py", line 572, in _acquire
+    raise exceptions.PoolAcquireTimeoutError()
+asyncpg.exceptions.PoolAcquireTimeoutError: Timed out acquiring a connection from the pool
+DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T06:31:42.827594+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T06:38:32.874887+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T06:39:21.273875+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T06:44:25.746247+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-26T06:45:09.973621+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+

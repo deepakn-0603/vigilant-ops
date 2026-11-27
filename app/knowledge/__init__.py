@@ -1,0 +1,1 @@
+"""Local incident knowledge base."""
