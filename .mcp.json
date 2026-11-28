@@ -1,7 +1,7 @@
 {
-	"mcpServers": {
-		"my-mcp-server-a6b2fd49": {
-			"url": "http://127.0.0.1:8000/mcp",
+	"servers": {
+		"vigilant-ops-prod": {
+			"url": "https://vigilant-ops.onrender.com/mcp",
 			"type": "http"
 		}
 	}
