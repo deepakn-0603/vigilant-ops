@@ -186,6 +186,16 @@
           PII &amp; Secret Guardrails: ACTIVE
         </span>
         <span class="hidden items-center gap-1.5 rounded-lg border border-slate-700/70 bg-slate-900/40 px-2.5 py-1.5 font-mono text-[9px] text-slate-400 md:inline-flex"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> WEBHOOK LISTENER: READY</span>
+        <a href="/mcp/info" title="Inspect MCP server and tools" class="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-cyan-400/[.06] px-2.5 py-1.5 font-mono text-[9px] font-medium text-cyan-800 transition hover:border-cyan-400/40 dark:text-cyan-200">MCP Server: /mcp</a>
+        <a id="nav-github-sign-in" href="/auth/github" class="inline-flex items-center gap-2 rounded-lg border border-slate-300/80 bg-white/60 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:bg-slate-800">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.7 1.15 1.7 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.47-.28-5.06-1.24-5.06-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.27-2.6 5.22-5.08 5.49.4.35.75 1.02.75 2.06v3.07c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
+          Sign in with GitHub
+        </a>
+        <div id="operator-profile" class="hidden items-center gap-2 rounded-lg border border-emerald-300/25 bg-emerald-400/[.06] py-1 pl-1 pr-2 dark:border-emerald-300/20">
+          <img id="operator-avatar" class="hidden h-7 w-7 rounded-full border border-white/30" alt="">
+          <span id="operator-username" class="max-w-28 truncate font-mono text-[10px] font-medium text-emerald-800 dark:text-emerald-200"></span>
+          <button id="operator-logout" type="button" class="rounded-md px-2 py-1 text-[10px] text-slate-600 transition hover:bg-white/50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white">Logout</button>
+        </div>
         <button id="theme-toggle" type="button" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-300/80 bg-white/60 text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400/50 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:bg-slate-800" aria-label="Switch to dark mode" title="Switch to dark mode">
           <svg class="sun-icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.218-6.718-1.414 1.414M6.696 17.304l-1.414 1.414m13.436 0-1.414-1.414M6.696 6.696 5.282 5.282"/></svg>
           <svg class="moon-icon hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 15.75A8.25 8.25 0 0 1 8.25 3.75a8.25 8.25 0 1 0 12 12Z"/></svg>
@@ -351,6 +361,29 @@
     </footer>
   </main>
 
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="glass-panel relative w-full max-w-md rounded-2xl border border-white/50 p-6 shadow-2xl shadow-slate-900/20 dark:border-white/10">
+      <button id="auth-modal-close" type="button" class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Close sign-in dialog">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="mb-5 grid h-11 w-11 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m6-1.5c0 7.5-4.5 11.25-9 13.5-4.5-2.25-9-6-9-13.5V6l9-3.75L21 6v2.25Z"/></svg>
+      </div>
+      <h2 id="auth-modal-title" class="text-xl font-semibold text-slate-900 dark:text-white">Operator approval</h2>
+      <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">Choose how to attribute this simulated rollback. You can sign in or continue instantly in demo mode.</p>
+      <div class="mt-6 grid gap-3">
+        <a id="auth-modal-github-link" href="/auth/github" class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.7 1.15 1.7 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.47-.28-5.06-1.24-5.06-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.27-2.6 5.22-5.08 5.49.4.35.75 1.02.75 2.06v3.07c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
+          Sign in with GitHub
+        </a>
+        <button id="auth-modal-guest" type="button" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-500/15 dark:text-emerald-200">
+          Continue as Guest Operator (Demo)
+        </button>
+      </div>
+      <p id="auth-modal-error" class="mt-3 hidden text-sm text-rose-600 dark:text-rose-300" role="alert"></p>
+    </div>
+  </div>
+
   <script>
     const buttons = [...document.querySelectorAll(".scenario-button")];
     const feed = document.querySelector("#feed");
@@ -359,6 +392,12 @@
     const approveButton = document.querySelector("#approve-button");
     const historyList = document.querySelector("#incident-history");
     const themeToggle = document.querySelector("#theme-toggle");
+    const authModal = document.querySelector("#auth-modal");
+    const navSignIn = document.querySelector("#nav-github-sign-in");
+    const operatorProfile = document.querySelector("#operator-profile");
+    const operatorAvatar = document.querySelector("#operator-avatar");
+    const operatorUsername = document.querySelector("#operator-username");
+    let currentOperator = null;
     let activeIncidentId = null;
     let eventSource = null;
 
@@ -375,6 +414,105 @@
       applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
     });
     applyTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+
+    function showAuthModal() {
+      document.querySelector("#auth-modal-error").classList.add("hidden");
+      authModal.classList.remove("hidden");
+      authModal.classList.add("flex");
+      document.querySelector("#auth-modal-guest").focus();
+    }
+
+    function hideAuthModal() {
+      authModal.classList.add("hidden");
+      authModal.classList.remove("flex");
+    }
+
+    function renderOperator(operator) {
+      currentOperator = operator;
+      navSignIn.classList.toggle("hidden", Boolean(operator));
+      operatorProfile.classList.toggle("hidden", !operator);
+      operatorProfile.classList.toggle("inline-flex", Boolean(operator));
+      if (!operator) {
+        operatorAvatar.classList.add("hidden");
+        operatorAvatar.removeAttribute("src");
+        operatorUsername.textContent = "";
+        return;
+      }
+      operatorUsername.textContent = operator.username;
+      if (operator.avatar_url) {
+        operatorAvatar.src = operator.avatar_url;
+        operatorAvatar.classList.remove("hidden");
+      } else {
+        operatorAvatar.classList.add("hidden");
+      }
+    }
+
+    async function refreshOperator() {
+      try {
+        const response = await fetch("/auth/me");
+        if (!response.ok) throw new Error("Unable to load operator session");
+        const result = await response.json();
+        renderOperator(result.authenticated ? result.operator : null);
+        const pendingIncidentId = sessionStorage.getItem("pendingApprovalIncident");
+        if (result.authenticated && pendingIncidentId) {
+          sessionStorage.removeItem("pendingApprovalIncident");
+          activeIncidentId = pendingIncidentId;
+          await performApproval();
+        }
+      } catch (error) {
+        console.error("Could not load operator session", error);
+      }
+    }
+
+    document.querySelector("#auth-modal-close").addEventListener("click", hideAuthModal);
+    authModal.addEventListener("click", event => {
+      if (event.target === authModal) hideAuthModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !authModal.classList.contains("hidden")) hideAuthModal();
+    });
+    document.querySelector("#auth-modal-github-link").addEventListener("click", () => {
+      if (activeIncidentId) {
+        sessionStorage.setItem("pendingApprovalIncident", activeIncidentId);
+      }
+    });
+    document.querySelector("#auth-modal-guest").addEventListener("click", async () => {
+      const guestButton = document.querySelector("#auth-modal-guest");
+      const error = document.querySelector("#auth-modal-error");
+      guestButton.disabled = true;
+      guestButton.textContent = "Starting guest session…";
+      error.classList.add("hidden");
+      try {
+        const response = await fetch("/auth/guest", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "Guest sign-in failed");
+        renderOperator(result.operator);
+        hideAuthModal();
+        if (activeIncidentId) await performApproval();
+      } catch (error) {
+        errorElementMessage(error);
+      } finally {
+        guestButton.disabled = false;
+        guestButton.textContent = "Continue as Guest Operator (Demo)";
+      }
+    });
+    document.querySelector("#operator-logout").addEventListener("click", async () => {
+      try {
+        const response = await fetch("/auth/logout", { method: "POST" });
+        if (!response.ok) throw new Error("Unable to sign out");
+        renderOperator(null);
+      } catch (error) {
+        console.error("Could not sign out operator", error);
+      }
+    });
+
+    function errorElementMessage(error) {
+      const message = document.querySelector("#auth-modal-error");
+      message.textContent = error.message;
+      message.classList.remove("hidden");
+    }
+
+    void refreshOperator();
 
     function formatIST(value, options = {}) {
       return new Intl.DateTimeFormat("en-IN", {
@@ -539,7 +677,7 @@
           summary.textContent = incident.rca_report?.root_cause || "RCA is not available yet.";
           const timestamp = document.createElement("p");
           timestamp.className = "mt-1 font-mono text-[9px] text-slate-600";
-          timestamp.textContent = `${formatIST(new Date(incident.created_at), { dateStyle: "medium", timeStyle: "short" })} IST · ${incident.id.slice(0, 12).toUpperCase()}`;
+          timestamp.textContent = `${formatIST(new Date(incident.created_at), { dateStyle: "medium", timeStyle: "short" })} IST · ${incident.id.slice(0, 12).toUpperCase()}${incident.approved_by ? ` · Approved by ${incident.approved_by}` : ""}`;
           details.append(heading, summary, timestamp);
           const controls = document.createElement("div");
           controls.className = "flex shrink-0 items-center gap-3";
@@ -590,6 +728,9 @@
       }
       if (incident.rca_report && !incident.trace_events.some(entry => entry.event === "report")) {
         renderReport(incident.rca_report, incident.status);
+      }
+      if (incident.approved_by) {
+        document.querySelector("#approve-note").textContent = `APPROVED BY ${incident.approved_by}`;
       }
       if (!incident.rca_report) {
         document.querySelector("#rca-empty").classList.remove("hidden");
@@ -690,7 +831,16 @@
 
     buttons.forEach(button => button.addEventListener("click", () => launchScenario(button.dataset.scenario, button)));
 
-    approveButton.addEventListener("click", async () => {
+    approveButton.addEventListener("click", () => {
+      if (!activeIncidentId) return;
+      if (!currentOperator) {
+        showAuthModal();
+        return;
+      }
+      void performApproval();
+    });
+
+    async function performApproval() {
       if (!activeIncidentId) return;
       approveButton.disabled = true;
       approveButton.querySelector("span").textContent = "Executing simulated rollback…";
@@ -703,7 +853,7 @@
         document.querySelector("#rca-badge").className = "rounded-md border border-emerald-400/20 bg-emerald-400/[.06] px-2 py-1 font-mono text-[9px] uppercase tracking-[.1em] text-emerald-300";
         setDiagnosisStatus("RESOLVED");
         approveButton.querySelector("span").textContent = "Incident Resolved";
-        document.querySelector("#approve-note").textContent = "SIMULATED ROLLBACK COMPLETE";
+        document.querySelector("#approve-note").textContent = `APPROVED BY ${result.approved_by || currentOperator?.username || "@guest-operator"}`;
         setFeedState("Resolved", "resolved");
         loadIncidentHistory();
       } catch (error) {
@@ -711,7 +861,7 @@
         approveButton.querySelector("span").textContent = "Approve & Execute Rollback";
         addFeedEntry(error.message, null, "error");
       }
-    });
+    }
 
     function updateClock() {
       document.querySelector("#clock").textContent = `${formatIST(new Date(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })} IST`;

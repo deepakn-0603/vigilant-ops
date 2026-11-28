@@ -15,8 +15,11 @@ __pycache__/
 htmlcov/
 
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
+logs/*.log
 
 .DS_Store
 Thumbs.db

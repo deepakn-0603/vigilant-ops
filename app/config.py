@@ -1,6 +1,8 @@
 """Application settings loaded from environment variables or the project .env."""
 
-from pydantic import SecretStr, field_validator
+import secrets
+
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,12 +17,19 @@ class Settings(BaseSettings):
     github_webhook_secret: SecretStr | None = None
     github_token: SecretStr | None = None
     default_github_repo: str | None = None
+    github_client_id: str | None = None
+    github_client_secret: SecretStr | None = None
+    session_secret: SecretStr = Field(
+        default_factory=lambda: SecretStr(secrets.token_urlsafe(32))
+    )
 
     @field_validator(
         "slack_webhook_url",
         "github_webhook_secret",
         "github_token",
         "default_github_repo",
+        "github_client_id",
+        "github_client_secret",
         mode="before",
     )
     @classmethod
@@ -31,6 +40,18 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             return None
         return value
+
+    @field_validator("session_secret", mode="before")
+    @classmethod
+    def empty_session_secret_uses_random_key(
+        cls,
+        value: str | SecretStr | None,
+    ) -> str | SecretStr:
+        if isinstance(value, str) and value.strip():
+            return value
+        if isinstance(value, SecretStr) and value.get_secret_value():
+            return value
+        return SecretStr(secrets.token_urlsafe(32))
 
 
 settings = Settings()

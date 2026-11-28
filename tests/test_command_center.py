@@ -63,12 +63,14 @@ def test_command_center_streams_rca_and_resolves_incident(monkeypatch) -> None:
         approval = client.post(f"/incidents/{incident_id}/approve")
         assert approval.status_code == 200
         assert approval.json()["status"] == "RESOLVED"
+        assert approval.json()["approved_by"] == "@guest-operator"
         incidents = client.get("/incidents")
         persisted = next(
             item for item in incidents.json() if item["id"] == incident_id
         )
         assert persisted["status"] == "RESOLVED"
         assert persisted["resolved_at"] is not None
+        assert persisted["approved_by"] == "@guest-operator"
         assert persisted["rca_report"]["root_cause"] == (
             "Redis reached its configured memory limit."
         )

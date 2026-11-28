@@ -229,3 +229,38 @@ Readiness probe failed: database dependency unavailable
 deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
 
 {"timestamp":"2026-11-27T10:43:20.594621+00:00","level":"ERROR","event":"github_workflow_failure","repository":"acme/incident-service","workflow":"Deploy","branch":"main","commit_sha":"abc123def456","failure_url":"https://github.com/acme/incident-service/actions/runs/42"}
+2026-11-28T09:49:30.995579+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+2026-11-28T09:50:42.082911+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+{"timestamp":"2026-11-28T09:50:44.731139+00:00","level":"ERROR","event":"github_workflow_failure","repository":"acme/incident-service","workflow":"Deploy","branch":"main","commit_sha":"abc123def456","failure_url":"https://github.com/acme/incident-service/actions/runs/42"}
+2026-11-28T13:41:16.662586+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+{"timestamp":"2026-11-28T13:41:20.254512+00:00","level":"ERROR","event":"github_workflow_failure","repository":"acme/incident-service","workflow":"Deploy","branch":"main","commit_sha":"abc123def456","failure_url":"https://github.com/acme/incident-service/actions/runs/42"}
+2026-11-28T13:57:35.121319+00:00 ERROR [checkout-api] Bad Git Commit Deploy: required DATABASE_HOST is invalid
+Traceback (most recent call last):
+  File "app/startup.py", line 42, in verify_database
+    await database.connect(timeout=3)
+socket.gaierror: [Errno 11001] getaddrinfo failed for db-internal.prod.invalid
+Readiness probe failed: database dependency unavailable
+deployment_revision=9f2c1ab DEBUG leaked_api_key=AKIAIOSFODNN7EXAMPLE
+
+{"timestamp":"2026-11-28T13:57:38.002056+00:00","level":"ERROR","event":"github_workflow_failure","repository":"acme/incident-service","workflow":"Deploy","branch":"main","commit_sha":"abc123def456","failure_url":"https://github.com/acme/incident-service/actions/runs/42"}

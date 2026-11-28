@@ -4,16 +4,27 @@ import hashlib
 import hmac
 import json
 import logging
+import secrets
 import time
-from collections.abc import Iterator
+from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator, Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from starlette.routing import Mount
 
 from app.agent.graph import run_agent, stream_agent
 from app.config import settings
@@ -24,13 +35,32 @@ from app.mock_service import (
     simulate_db_crash,
     simulate_redis_memory_spike,
 )
+from app.mcp_server import create_mcp_asgi_app, create_mcp_server
 from app.notifications.slack import notify_slack
 from app.schemas import AlertPayload, IncidentTrigger, RCAReport
 
 logger = logging.getLogger(__name__)
-app = FastAPI(title="Incident Response Agent", version="0.1.0")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
+    active_mcp = create_mcp_server()
+    mcp_mount.app = active_mcp.streamable_http_app()
+    async with active_mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(
+    title="Incident Response Agent",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+mcp_asgi_app = create_mcp_asgi_app()
 TEMPLATE_FILE = Path(__file__).resolve().parent / "templates" / "index.html"
 LOG_FILE = Path(__file__).resolve().parents[1] / "logs" / "app.log"
+SESSION_COOKIE = "vigilantops_session"
+OAUTH_STATE_COOKIE = "vigilantops_oauth_state"
+SESSION_MAX_AGE = 60 * 60 * 24 * 14
 SCENARIOS = {
     "db_pool_exhaustion": simulate_db_crash,
     "bad_git_commit_deploy": simulate_bad_git_commit_deploy,
@@ -47,6 +77,145 @@ SCENARIO_SERVICES = {
 def command_center() -> FileResponse:
     """Serve the single-file SRE command center."""
     return FileResponse(TEMPLATE_FILE)
+
+
+@app.get("/mcp/info", include_in_schema=False)
+def mcp_info() -> dict[str, Any]:
+    """Describe the MCP endpoint and its available tools for browser visitors."""
+    return {
+        "name": "VigilantOps SRE MCP",
+        "server_url": "/mcp",
+        "transport": "Streamable HTTP",
+        "tools": [
+            {
+                "name": "list_recent_incidents",
+                "description": "List recent incidents and their RCA status from SQLite.",
+            },
+            {
+                "name": "inspect_sanitized_logs",
+                "description": "Read recent logs after PII and secret redaction.",
+            },
+            {
+                "name": "trigger_rca_investigation",
+                "description": "Create an incident and run an RCA investigation.",
+            },
+        ],
+    }
+
+
+@app.get("/auth/github")
+def github_login(request: Request) -> Response:
+    """Begin GitHub OAuth with a signed, short-lived CSRF state cookie."""
+    if not settings.github_client_id:
+        raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
+    state = secrets.token_urlsafe(32)
+    state_cookie = _oauth_state_serializer().dumps({"state": state})
+    authorize_url = "https://github.com/login/oauth/authorize?" + urlencode(
+        {
+            "client_id": settings.github_client_id,
+            "scope": "read:user",
+            "state": state,
+        }
+    )
+    response = RedirectResponse(authorize_url, status_code=302)
+    response.set_cookie(
+        OAUTH_STATE_COOKIE,
+        state_cookie,
+        max_age=600,
+        httponly=True,
+        secure=_request_is_https(request),
+        samesite="lax",
+        path="/auth/github",
+    )
+    return response
+
+
+@app.get("/auth/github/callback")
+def github_callback(
+    request: Request,
+    code: str,
+    state: str,
+) -> Response:
+    """Exchange the OAuth code and establish a signed operator session."""
+    state_cookie = request.cookies.get(OAUTH_STATE_COOKIE)
+    if not _valid_oauth_state(state_cookie, state):
+        raise HTTPException(status_code=400, detail="Invalid or expired OAuth state")
+    if not settings.github_client_id or not settings.github_client_secret:
+        raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
+
+    try:
+        token_response = httpx.post(
+            "https://github.com/login/oauth/access_token",
+            data={
+                "client_id": settings.github_client_id,
+                "client_secret": settings.github_client_secret.get_secret_value(),
+                "code": code,
+            },
+            headers={"Accept": "application/json"},
+            timeout=10.0,
+        )
+        token_response.raise_for_status()
+        token_data = token_response.json()
+        access_token = (
+            token_data.get("access_token")
+            if isinstance(token_data, dict)
+            else None
+        )
+        if not isinstance(access_token, str) or not access_token:
+            raise HTTPException(status_code=502, detail="GitHub OAuth token exchange failed")
+
+        profile_response = httpx.get(
+            "https://api.github.com/user",
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {access_token}",
+            },
+            timeout=10.0,
+        )
+        profile_response.raise_for_status()
+        profile = profile_response.json()
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as error:
+        logger.exception("GitHub OAuth request failed")
+        raise HTTPException(status_code=502, detail="GitHub OAuth request failed") from error
+
+    login = profile.get("login") if isinstance(profile, dict) else None
+    avatar_url = profile.get("avatar_url") if isinstance(profile, dict) else None
+    if not isinstance(login, str) or not login:
+        raise HTTPException(status_code=502, detail="GitHub profile did not include a login")
+    operator = {
+        "username": f"@{login}",
+        "avatar_url": avatar_url if isinstance(avatar_url, str) else None,
+    }
+    response = RedirectResponse("/", status_code=302)
+    _set_session_cookie(response, request, operator)
+    response.delete_cookie(OAUTH_STATE_COOKIE, path="/auth/github")
+    return response
+
+
+@app.post("/auth/guest")
+def guest_login(request: Request) -> JSONResponse:
+    """Start a one-click demo operator session."""
+    operator = {"username": "@guest-operator", "avatar_url": None}
+    response = JSONResponse({"authenticated": True, "operator": operator})
+    _set_session_cookie(response, request, operator)
+    return response
+
+
+@app.post("/auth/logout", status_code=204)
+def logout() -> Response:
+    """Clear the current operator session."""
+    response = Response(status_code=204)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
+
+
+@app.get("/auth/me")
+def current_operator(request: Request) -> dict[str, Any]:
+    """Return the current signed-in operator, if one is present."""
+    operator = _operator_from_request(request)
+    return {"authenticated": operator is not None, "operator": operator}
 
 
 @app.post("/incidents", status_code=202)
@@ -92,7 +261,10 @@ def incident_events(incident_id: str) -> StreamingResponse:
 
 
 @app.post("/incidents/{incident_id}/approve")
-def approve_rollback(incident_id: str) -> dict[str, str]:
+def approve_rollback(
+    incident_id: str,
+    request: Request = None,
+) -> dict[str, str]:
     """Simulate applying the suggested rollback and resolve the incident."""
     incident = _get_incident(incident_id)
     if incident["status"] != "AWAITING_APPROVAL":
@@ -100,18 +272,22 @@ def approve_rollback(incident_id: str) -> dict[str, str]:
             status_code=409,
             detail=f"Incident cannot be approved while status is {incident['status']}",
         )
+    operator = _operator_from_request(request) if request is not None else None
+    approved_by = operator["username"] if operator else "@guest-operator"
     message = "Rollback approved and simulated successfully."
     updated = database.update_incident(
         incident_id,
         status="RESOLVED",
         resolved=True,
         expected_status="AWAITING_APPROVAL",
+        approved_by=approved_by,
         event={
             "event": "resolved",
             "data": {
                 "incident_id": incident_id,
                 "status": "RESOLVED",
                 "message": message,
+                "approved_by": approved_by,
             },
         },
     )
@@ -127,6 +303,7 @@ def approve_rollback(incident_id: str) -> dict[str, str]:
         "incident_id": incident_id,
         "status": "RESOLVED",
         "message": message,
+        "approved_by": approved_by,
     }
 
 
@@ -431,6 +608,81 @@ def _notify_slack(report: RCAReport, incident_id: str | None = None) -> None:
             )
 
 
+def _session_serializer() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(
+        settings.session_secret.get_secret_value(),
+        salt="vigilantops-operator-session",
+    )
+
+
+def _oauth_state_serializer() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(
+        settings.session_secret.get_secret_value(),
+        salt="vigilantops-oauth-state",
+    )
+
+
+def _valid_oauth_state(cookie_value: str | None, state: str) -> bool:
+    if not cookie_value:
+        return False
+    try:
+        state_data = _oauth_state_serializer().loads(cookie_value, max_age=600)
+    except (BadSignature, SignatureExpired):
+        return False
+    return isinstance(state_data, dict) and hmac.compare_digest(
+        str(state_data.get("state", "")),
+        state,
+    )
+
+
+def _request_is_https(request: Request) -> bool:
+    return request.url.scheme == "https" or (
+        request.headers.get("x-forwarded-proto", "").split(",", 1)[0].strip().lower()
+        == "https"
+    )
+
+
+def _set_session_cookie(
+    response: Response,
+    request: Request,
+    operator: dict[str, str | None],
+) -> None:
+    response.set_cookie(
+        SESSION_COOKIE,
+        _session_serializer().dumps(operator),
+        max_age=SESSION_MAX_AGE,
+        httponly=True,
+        secure=_request_is_https(request),
+        samesite="lax",
+        path="/",
+    )
+
+
+def _operator_from_request(request: Request | None) -> dict[str, str | None] | None:
+    if request is None:
+        return None
+    session_cookie = request.cookies.get(SESSION_COOKIE)
+    if not session_cookie:
+        return None
+    try:
+        operator = _session_serializer().loads(
+            session_cookie,
+            max_age=SESSION_MAX_AGE,
+        )
+    except (BadSignature, SignatureExpired):
+        return None
+    if not isinstance(operator, dict):
+        return None
+    username = operator.get("username")
+    avatar_url = operator.get("avatar_url")
+    if not isinstance(username, str) or not username:
+        return None
+    return {
+        "username": username,
+        "avatar_url": avatar_url if isinstance(avatar_url, str) else None,
+    }
+
+
 def _get_incident(incident_id: str) -> dict[str, Any]:
     incident = database.get_incident(incident_id)
     if incident is None:
@@ -461,3 +713,7 @@ def _incident_event_stream(incident_id: str) -> Iterator[str]:
                 f"event: {item['event']}\n"
                 f"data: {json.dumps(item['data'], separators=(',', ':'))}\n\n"
             )
+
+
+mcp_mount = Mount("/", app=mcp_asgi_app)
+app.router.routes.append(mcp_mount)

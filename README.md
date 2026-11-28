@@ -20,6 +20,28 @@ Copy `.env.example` to `.env` to configure the model and optional integrations.
 are accepted but do not start an investigation because they contain no workflow
 conclusion.
 
+## MCP server
+
+VigilantOps exposes a Model Context Protocol server over Streamable HTTP at
+`/mcp`. Browser-friendly tool metadata is available at `/mcp/info`. The server
+provides `list_recent_incidents`, `inspect_sanitized_logs`, and
+`trigger_rca_investigation`.
+
+For deployments with a public hostname, set `MCP_ALLOWED_HOSTS` to a
+comma-separated list of the hostnames clients will use (hostnames only, without
+the scheme or path). This keeps the MCP transport's DNS-rebinding protection
+enabled while allowing the deployed origin. Localhost is allowed by default.
+
+## Operator sign-in
+
+The command center remains available without signing in. Operators can use
+**Continue as Guest Operator (Demo)** for immediate rollback approval, or
+configure `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` for GitHub OAuth. Set the
+OAuth application callback URL to `/auth/github/callback` on your deployed
+origin. Set a persistent, random `SESSION_SECRET` in production so signed
+operator sessions remain valid across restarts and instances; a temporary
+random secret is generated when it is omitted.
+
 ## Architecture
 
 ```mermaid

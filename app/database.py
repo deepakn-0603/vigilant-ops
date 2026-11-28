@@ -47,10 +47,17 @@ def initialize_database() -> None:
                 created_at TEXT NOT NULL,
                 resolved_at TEXT,
                 trace_events TEXT NOT NULL DEFAULT '[]',
-                rca_report TEXT
+                rca_report TEXT,
+                approved_by TEXT
             )
             """
         )
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(incidents)").fetchall()
+        }
+        if "approved_by" not in columns:
+            connection.execute("ALTER TABLE incidents ADD COLUMN approved_by TEXT")
         connection.execute(
             "CREATE INDEX IF NOT EXISTS incidents_created_at_idx "
             "ON incidents(created_at DESC)"
@@ -141,6 +148,7 @@ def update_incident(
     rca_report: dict[str, Any] | None = None,
     resolved: bool = False,
     expected_status: IncidentStatus | None = None,
+    approved_by: str | None = None,
 ) -> bool:
     """Atomically update incident status, optional report, and trace event."""
     if status not in VALID_STATUSES:
@@ -165,7 +173,8 @@ def update_incident(
             SET status = ?,
                 trace_events = ?,
                 rca_report = COALESCE(?, rca_report),
-                resolved_at = COALESCE(?, resolved_at)
+                resolved_at = COALESCE(?, resolved_at),
+                approved_by = COALESCE(?, approved_by)
             WHERE id = ?
             """,
             (
@@ -177,6 +186,7 @@ def update_incident(
                     else None
                 ),
                 resolved_at,
+                approved_by,
                 incident_id,
             ),
         )
