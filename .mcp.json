@@ -1,7 +1,7 @@
 {
 	"servers": {
 		"vigilant-ops-prod": {
-			"url": "https://onrender.com",
+			"url": "https://vigilant-ops.onrender.com/mcp",
 			"type": "http"
 		}
 	}
