@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#060913">
+  <meta name="theme-color" content="#050814">
   <title>VigilantOps — Autonomous AI Incident Response &amp; Zero-Leak RCA Engine</title>
   <script>
     (() => {
       const savedTheme = localStorage.getItem("theme");
-      const isDark = savedTheme === "dark";
+      const isDark = savedTheme !== "light";
       document.documentElement.classList.toggle("dark", isDark);
       document.querySelector('meta[name="theme-color"]').content = isDark ? "#050814" : "#f8fafc";
     })();
@@ -44,14 +44,6 @@
     :root { color-scheme: light; }
     :root.dark { color-scheme: dark; }
     body { background-color: #f8fafc; }
-    .ambient-layer {
-      position: fixed;
-      inset: 0;
-      z-index: -10;
-      overflow: hidden;
-      pointer-events: none;
-    }
-    .security-watermark-layer { isolation: isolate; }
     .security-rings {
       position: absolute;
       border: 1px solid rgba(16, 185, 129, .15);
@@ -84,20 +76,12 @@
       opacity: .45;
       mask-image: radial-gradient(ellipse at center, black 0%, rgba(0,0,0,.72) 58%, transparent 100%);
     }
-    .scanline { background: linear-gradient(90deg, transparent, rgba(85, 230, 165, .55), transparent); }
-    .glass-panel {
-      background: rgba(255, 255, 255, .6);
+    .glass-panel, .glass-control {
+      background: rgba(255, 255, 255, .74);
       -webkit-backdrop-filter: blur(24px);
       backdrop-filter: blur(24px);
-      border-color: rgba(226, 232, 240, .8);
-      box-shadow: 0 8px 30px rgba(15, 23, 42, .06), inset 0 1px 0 rgba(255, 255, 255, .7);
-    }
-    .glass-control {
-      background: rgba(255, 255, 255, .6);
-      -webkit-backdrop-filter: blur(24px);
-      backdrop-filter: blur(24px);
-      border-color: rgba(226, 232, 240, .8);
-      box-shadow: 0 8px 30px rgba(15, 23, 42, .06), inset 0 1px 0 rgba(255, 255, 255, .7);
+      border-color: rgba(203, 213, 225, .85);
+      box-shadow: 0 8px 30px rgba(15, 23, 42, .06), inset 0 1px 0 rgba(255, 255, 255, .8);
     }
     .dark body { background-color: #050814; }
     .dark .ambient-emerald { background: rgba(16, 185, 129, .15); }
@@ -105,7 +89,7 @@
     .dark .ambient-cyan { background: rgba(6, 182, 212, .1); }
     .dark .cyber-grid { background-image: linear-gradient(to right, #1e293b 1px, transparent 1px), linear-gradient(to bottom, #1e293b 1px, transparent 1px); opacity: .2; }
     .dark .glass-panel, .dark .glass-control {
-      background: rgba(15, 23, 42, .45);
+      background: rgba(15, 23, 42, .52);
       border-color: rgba(255, 255, 255, .1);
       box-shadow: 0 8px 32px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .05);
     }
@@ -121,26 +105,30 @@
     .dark .moon-icon { display: none; }
     html:not(.dark) .sun-icon { display: none; }
     html:not(.dark) .moon-icon { display: block; }
+    /* WCAG AA Light Mode Contrast Overrides */
     html:not(.dark) .text-white, html:not(.dark) .text-slate-100, html:not(.dark) .text-slate-200 { color: #0f172a; }
-    html:not(.dark) .text-slate-300 { color: #334155; }
-    html:not(.dark) .text-slate-400 { color: #475569; }
-    html:not(.dark) .text-slate-500, html:not(.dark) .text-slate-600 { color: #64748b; }
-    html:not(.dark) .text-slate-700 { color: #94a3b8; }
-    html:not(.dark) .text-emerald-100, html:not(.dark) .text-emerald-200, html:not(.dark) .text-emerald-300 { color: #047857; }
-    html:not(.dark) .text-cyan-200 { color: #0e7490; }
-    html:not(.dark) .text-indigo-300 { color: #4338ca; }
-    html:not(.dark) .text-violet { color: #6d28d9; }
-    html:not(.dark) .text-amber-200, html:not(.dark) .text-amber-300 { color: #a16207; }
-    html:not(.dark) .text-rose-300 { color: #be123c; }
-    html:not(.dark) .border-slate-800, html:not(.dark) .border-slate-700 { border-color: #cbd5e1; }
-    html:not(.dark) .border-white\/\[\.06\], html:not(.dark) .border-white\/\[\.07\], html:not(.dark) .border-white\/\[\.08\], html:not(.dark) .border-white\/10 { border-color: rgba(148, 163, 184, .35); }
-    html:not(.dark) .divide-white\/\[\.05\] > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, .3); }
-    html:not(.dark) .bg-slate-950, html:not(.dark) .bg-slate-950\/70, html:not(.dark) .bg-slate-950\/60 { background-color: rgba(241, 245, 249, .82); }
-    html:not(.dark) .bg-slate-900\/40, html:not(.dark) .bg-slate-900\/80, html:not(.dark) .bg-slate-900\/70 { background-color: rgba(255, 255, 255, .42); }
-    html:not(.dark) .bg-slate-800 { background-color: rgba(226, 232, 240, .55); }
-    html:not(.dark) .bg-white\/\[\.025\], html:not(.dark) .bg-white\/\[\.02\] { background-color: rgba(15, 23, 42, .035); }
-    html:not(.dark) .bg-indigo-950\/20 { background-color: rgba(99, 102, 241, .07); }
-    html:not(.dark) .text-mint { color: #047857; }
+    html:not(.dark) .text-slate-300 { color: #1e293b; }
+    html:not(.dark) .text-slate-400 { color: #334155; }
+    html:not(.dark) .text-slate-500, html:not(.dark) .text-slate-600 { color: #475569; }
+    html:not(.dark) .text-slate-700 { color: #64748b; }
+    html:not(.dark) .hover\:text-white:hover { color: #0f172a; }
+    html:not(.dark) .hover\:text-indigo-200:hover { color: #3730a3; }
+    html:not(.dark) .hover\:text-slate-200:hover { color: #0f172a; }
+    html:not(.dark) .text-emerald-100, html:not(.dark) .text-emerald-200, html:not(.dark) .text-emerald-300, html:not(.dark) .text-mint { color: #065f46; }
+    html:not(.dark) .text-cyan-200, html:not(.dark) .text-cyan-300 { color: #0e7490; }
+    html:not(.dark) .text-indigo-200, html:not(.dark) .text-indigo-300 { color: #3730a3; }
+    html:not(.dark) .text-blue-300 { color: #1d4ed8; }
+    html:not(.dark) .text-violet, html:not(.dark) .text-violet-200, html:not(.dark) .text-violet-300 { color: #5b21b6; }
+    html:not(.dark) .text-amber-200, html:not(.dark) .text-amber-300 { color: #92400e; }
+    html:not(.dark) .text-rose-200, html:not(.dark) .text-rose-300 { color: #be123c; }
+    html:not(.dark) .border-slate-800, html:not(.dark) .border-slate-700, html:not(.dark) .border-slate-700\/70 { border-color: #cbd5e1; }
+    html:not(.dark) .border-white\/\[\.06\], html:not(.dark) .border-white\/\[\.07\], html:not(.dark) .border-white\/\[\.08\], html:not(.dark) .border-white\/10 { border-color: rgba(148, 163, 184, .45); }
+    html:not(.dark) .divide-white\/\[\.05\] > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, .35); }
+    html:not(.dark) .bg-slate-950, html:not(.dark) .bg-slate-950\/70, html:not(.dark) .bg-slate-950\/60, html:not(.dark) .bg-slate-950\/80 { background-color: rgba(241, 245, 249, .92); }
+    html:not(.dark) .bg-slate-900\/40, html:not(.dark) .bg-slate-900\/80, html:not(.dark) .bg-slate-900\/70, html:not(.dark) .bg-slate-900\/95 { background-color: rgba(255, 255, 255, .94); }
+    html:not(.dark) .bg-slate-800 { background-color: rgba(226, 232, 240, .8); }
+    html:not(.dark) .bg-white\/\[\.025\], html:not(.dark) .bg-white\/\[\.02\] { background-color: rgba(15, 23, 42, .04); }
+    html:not(.dark) .bg-indigo-950\/20 { background-color: rgba(99, 102, 241, .08); }
     html:not(.dark) .terminal-grid { background-image: linear-gradient(rgba(100, 116, 139, .08) 1px, transparent 1px); }
     html:not(.dark) .confidence-ring { background: conic-gradient(#059669 var(--confidence, 0%), #cbd5e1 0); }
     html:not(.dark) .confidence-ring > span:first-child { background-color: #f8fafc; }
@@ -168,52 +156,64 @@
     </svg>
   </div>
   <div class="pointer-events-none fixed inset-0 z-0 cyber-grid" aria-hidden="true"></div>
+
   <header class="glass-panel sticky top-0 z-30 border-b border-white/10 shadow-2xl shadow-black/40">
-    <div class="mx-auto flex min-h-[72px] max-w-[1600px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
-      <a href="/" class="flex items-center gap-3" aria-label="Incident Command home">
-        <span class="grid h-10 w-10 place-items-center rounded-xl border border-emerald-300/25 bg-gradient-to-br from-emerald-400/15 to-cyan-400/10 text-emerald-200 shadow-[0_0_26px_rgba(52,211,153,.2)]">
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m6-1.5c0 7.5-4.5 11.25-9 13.5-4.5-2.25-9-6-9-13.5V6l9-3.75L21 6v2.25Z"/></svg>
-        </span>
-        <span>
-          <span class="block text-sm font-bold tracking-tight text-slate-100">VigilantOps</span>
-          <span class="mt-0.5 block max-w-[330px] font-mono text-[8px] tracking-[.1em] text-slate-400 sm:text-[9px]">Autonomous AI Incident Response &amp; Zero-Leak RCA Engine</span>
-        </span>
-      </a>
-      <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-        <span class="flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[.06] px-3 py-1.5 font-mono text-[9px] font-semibold tracking-[.1em] text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400 pulse-dot"></span> SYSTEM ONLINE</span>
-        <span class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300/20 bg-emerald-400/[.06] px-2.5 py-1.5 font-mono text-[8px] text-emerald-100 sm:text-[9px]">
-          <svg class="h-4 w-4 shrink-0 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 0 0-9 0v3.75m-.75 0h10.5c.828 0 1.5.672 1.5 1.5v7.5c0 .828-.672 1.5-1.5 1.5H6.75c-.828 0-1.5-.672-1.5-1.5V12c0-.828.672-1.5 1.5-1.5Zm5.25 4.125v2.25"/></svg>
-          PII &amp; Secret Guardrails: ACTIVE
-        </span>
-        <span class="hidden items-center gap-1.5 rounded-lg border border-slate-700/70 bg-slate-900/40 px-2.5 py-1.5 font-mono text-[9px] text-slate-400 md:inline-flex"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> WEBHOOK LISTENER: READY</span>
-        <a href="/mcp/info" title="Inspect MCP server and tools" class="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-cyan-400/[.06] px-2.5 py-1.5 font-mono text-[9px] font-medium text-cyan-800 transition hover:border-cyan-400/40 dark:text-cyan-200">MCP Server: /mcp</a>
-        <a id="nav-github-sign-in" href="/auth/github" class="inline-flex items-center gap-2 rounded-lg border border-slate-300/80 bg-white/60 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:bg-slate-800">
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.7 1.15 1.7 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.47-.28-5.06-1.24-5.06-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.27-2.6 5.22-5.08 5.49.4.35.75 1.02.75 2.06v3.07c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
-          Sign in with GitHub
+    <div class="mx-auto flex min-h-[72px] max-w-[1600px] flex-col gap-3 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-8">
+      <div class="flex items-center justify-between gap-3">
+        <a href="/" class="flex items-center gap-3" aria-label="Incident Command home">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-300/25 bg-gradient-to-br from-emerald-400/15 to-cyan-400/10 text-emerald-200 shadow-[0_0_26px_rgba(52,211,153,.2)]">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m6-1.5c0 7.5-4.5 11.25-9 13.5-4.5-2.25-9-6-9-13.5V6l9-3.75L21 6v2.25Z"/></svg>
+          </span>
+          <span>
+            <span class="block text-sm font-bold tracking-tight text-slate-100">VigilantOps</span>
+            <span class="mt-0.5 block max-w-[260px] font-mono text-[8px] tracking-[.08em] text-slate-400 sm:max-w-[330px] sm:text-[9px]">Autonomous AI Incident Response &amp; Zero-Leak RCA Engine</span>
+          </span>
         </a>
-        <div id="operator-profile" class="hidden items-center gap-2 rounded-lg border border-emerald-300/25 bg-emerald-400/[.06] py-1 pl-1 pr-2 dark:border-emerald-300/20">
-          <img id="operator-avatar" class="hidden h-7 w-7 rounded-full border border-white/30" alt="">
-          <span id="operator-username" class="max-w-28 truncate font-mono text-[10px] font-medium text-emerald-800 dark:text-emerald-200"></span>
-          <button id="operator-logout" type="button" class="rounded-md px-2 py-1 text-[10px] text-slate-600 transition hover:bg-white/50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white">Logout</button>
-        </div>
-        <button id="theme-toggle" type="button" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-300/80 bg-white/60 text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400/50 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:bg-slate-800" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <button id="theme-toggle-mobile" type="button" class="theme-toggle-btn grid h-9 w-9 place-items-center rounded-lg border border-slate-300/80 bg-white/60 text-slate-700 shadow-sm transition hover:border-indigo-300 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200 sm:hidden" aria-label="Switch theme" title="Switch theme">
           <svg class="sun-icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.218-6.718-1.414 1.414M6.696 17.304l-1.414 1.414m13.436 0-1.414-1.414M6.696 6.696 5.282 5.282"/></svg>
           <svg class="moon-icon hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 15.75A8.25 8.25 0 0 1 8.25 3.75a8.25 8.25 0 1 0 12 12Z"/></svg>
         </button>
-        <span class="font-mono text-[10px] text-slate-500" id="clock">--:--:-- IST</span>
-        <a href="/docs" class="rounded-lg border border-white/10 bg-slate-900/40 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-indigo-400/40 hover:text-white">API Docs <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:justify-end sm:gap-2.5">
+        <span class="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/[.06] px-2.5 py-1 font-mono text-[8px] font-semibold tracking-[.1em] text-emerald-300 sm:text-[9px]"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400 pulse-dot"></span> SYSTEM ONLINE</span>
+        <span class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300/20 bg-emerald-400/[.06] px-2 py-1 font-mono text-[8px] text-emerald-100 sm:px-2.5 sm:py-1.5 sm:text-[9px]">
+          <svg class="h-3.5 w-3.5 shrink-0 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 0 0-9 0v3.75m-.75 0h10.5c.828 0 1.5.672 1.5 1.5v7.5c0 .828-.672 1.5-1.5 1.5H6.75c-.828 0-1.5-.672-1.5-1.5V12c0-.828.672-1.5 1.5-1.5Zm5.25 4.125v2.25"/></svg>
+          PII Guardrails: ACTIVE
+        </span>
+        <span class="hidden items-center gap-1.5 rounded-lg border border-slate-700/70 bg-slate-900/40 px-2.5 py-1.5 font-mono text-[9px] text-slate-400 xl:inline-flex"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> WEBHOOK: READY</span>
+        <button id="arch-drawer-open" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-2.5 py-1.5 font-mono text-[9px] font-semibold text-indigo-300 transition hover:border-indigo-400/60 hover:bg-indigo-500/20">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6Zm0 9.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6Zm0 9.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/></svg>
+          Architecture &amp; Evals
+        </button>
+        <a href="/mcp/info" title="Inspect MCP server and tools" class="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-cyan-400/[.06] px-2.5 py-1.5 font-mono text-[9px] font-medium text-cyan-200 transition hover:border-cyan-400/40">MCP: /mcp</a>
+        <a id="nav-github-sign-in" href="/auth/github" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300/80 bg-white/60 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:bg-slate-800 sm:px-3 sm:py-2 sm:text-xs">
+          <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.7 1.15 1.7 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.47-.28-5.06-1.24-5.06-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.27-2.6 5.22-5.08 5.49.4.35.75 1.02.75 2.06v3.07c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
+          Sign in
+        </a>
+        <div id="operator-profile" class="hidden items-center gap-2 rounded-lg border border-emerald-300/25 bg-emerald-400/[.06] py-1 pl-1 pr-2 dark:border-emerald-300/20">
+          <img id="operator-avatar" class="hidden h-7 w-7 rounded-full border border-white/30" alt="">
+          <span id="operator-username" class="max-w-28 truncate font-mono text-[10px] font-medium text-emerald-300"></span>
+          <button id="operator-logout" type="button" class="rounded-md px-2 py-1 text-[10px] text-slate-400 transition hover:bg-white/10 hover:text-white">Logout</button>
+        </div>
+        <button id="theme-toggle" type="button" class="theme-toggle-btn hidden h-9 w-9 place-items-center rounded-lg border border-slate-300/80 bg-white/60 text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400/50 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:bg-slate-800 sm:grid" aria-label="Switch to light mode" title="Switch to light mode">
+          <svg class="sun-icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.218-6.718-1.414 1.414M6.696 17.304l-1.414 1.414m13.436 0-1.414-1.414M6.696 6.696 5.282 5.282"/></svg>
+          <svg class="moon-icon hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 15.75A8.25 8.25 0 0 1 8.25 3.75a8.25 8.25 0 1 0 12 12Z"/></svg>
+        </button>
+        <span class="font-mono text-[9px] text-slate-400 sm:text-[10px]" id="clock">--:--:-- UTC · --:--:-- IST</span>
+        <a href="/docs" class="rounded-lg border border-white/10 bg-slate-900/40 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-indigo-400/40 hover:text-white">API Docs <span aria-hidden="true">↗</span></a>
       </div>
     </div>
   </header>
 
-  <main class="relative z-10 mx-auto max-w-[1600px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">
+  <main class="relative z-10 mx-auto max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 sm:pt-10">
     <section class="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
       <div>
         <div class="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.2em] text-indigo-300">
           <span class="h-px w-5 bg-indigo-400"></span> Reliability operations <span class="text-slate-600">/</span> Command center
         </div>
-        <h1 class="text-3xl font-semibold tracking-[-.045em] text-white sm:text-[40px]">Autonomous AI Incident Response <span class="text-slate-600">/</span> <span class="text-emerald-200">Zero-Leak RCA Engine</span></h1>
-        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400"><span class="text-slate-300">Incident command workspace.</span> Orchestrate controlled failure drills, correlate sanitized telemetry and agent reasoning, then review an evidence-backed recovery plan.</p>
+        <h1 class="text-2xl font-semibold tracking-[-.04em] text-white sm:text-[40px]">Autonomous AI Incident Response <span class="text-slate-600">/</span> <span class="text-emerald-200">Zero-Leak RCA Engine</span></h1>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400"><span class="text-slate-300">Incident command workspace.</span> Orchestrate controlled failure drills or paste your own traceback in the Zero-Leak Lab to verify PII scrubbing, parallel telemetry gathering, and evidence-backed RCA.</p>
       </div>
       <div class="glass-panel flex items-center gap-2 self-start rounded-lg border border-white/10 px-3 py-2 font-mono text-[10px] text-slate-400 shadow-2xl shadow-black/40 lg:self-auto">
         <span class="text-slate-600">ENV</span><span class="text-slate-200">PRODUCTION · SIMULATED</span><span class="ml-1 rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-300">DRILL MODE</span>
@@ -221,36 +221,83 @@
     </section>
 
     <section aria-labelledby="chaos-heading" class="glass-panel mb-6 rounded-2xl border border-white/10 p-5 shadow-2xl shadow-black/40 sm:p-6">
-      <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.18em] text-mint"><span class="h-1.5 w-1.5 rounded-full bg-mint"></span> Chaos engineering</div>
-          <h2 id="chaos-heading" class="text-[17px] font-semibold tracking-tight text-slate-100">Inject a failure</h2>
+          <div class="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.18em] text-mint"><span class="h-1.5 w-1.5 rounded-full bg-mint"></span> Chaos engineering &amp; custom trace lab</div>
+          <h2 id="chaos-heading" class="text-[17px] font-semibold tracking-tight text-slate-100">Inject a failure or test redaction</h2>
         </div>
-        <p class="font-mono text-[10px] text-slate-500">SELECT SCENARIO <span class="text-slate-700">→</span> OBSERVE <span class="text-slate-700">→</span> RECOVER</p>
+        <div class="inline-flex rounded-xl border border-white/10 bg-slate-950/60 p-1" role="tablist" aria-label="Trigger mode">
+          <button id="tab-chaos" type="button" role="tab" aria-selected="true" class="rounded-lg bg-emerald-400/15 px-3 py-1.5 font-mono text-[10px] font-semibold text-emerald-200 transition">Chaos Scenarios</button>
+          <button id="tab-lab" type="button" role="tab" aria-selected="false" class="rounded-lg px-3 py-1.5 font-mono text-[10px] font-semibold text-slate-400 transition hover:text-slate-200">Zero-Leak Lab</button>
+        </div>
       </div>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <button data-scenario="db_pool_exhaustion" class="scenario-button glass-panel group relative flex min-h-[132px] items-center gap-4 overflow-hidden rounded-xl border border-white/10 px-4 py-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/50 hover:bg-rose-500/[.035] hover:shadow-lg hover:shadow-rose-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-400/40">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-amber-300/20 bg-gradient-to-br from-amber-400/10 to-rose-400/[.07] text-amber-200">
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 1.243-3.694 2.25-8.25 2.25s-8.25-1.007-8.25-2.25m16.5 0c0-1.243-3.694-2.25-8.25-2.25S3.75 5.132 3.75 6.375m16.5 0v11.25c0 1.243-3.694 2.25-8.25 2.25s-8.25-1.007-8.25-2.25V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0c0 1.243-3.694 2.25-8.25 2.25s-8.25-1.007-8.25-2.25m16.5 0v3.75m-16.5-3.75v3.75m16.5 0c0 1.243-3.694 2.25-8.25 2.25s-8.25-1.007-8.25-2.25"/></svg>
-          </span>
-          <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-slate-100">DB Pool Exhaustion</span><span class="mt-1 block font-mono text-[10px] text-slate-500">orders-api · PostgreSQL</span><span class="mt-3 inline-flex rounded border border-rose-400/20 bg-rose-400/[.06] px-1.5 py-0.5 font-mono text-[9px] text-rose-300">SEV-1</span></span>
-          <span class="scenario-spinner hidden h-4 w-4 animate-spin rounded-full border-2 border-rose-300/30 border-t-rose-300"></span><svg class="scenario-arrow text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-300" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <button data-scenario="bad_git_commit_deploy" class="scenario-button glass-panel group relative flex min-h-[132px] items-center gap-4 overflow-hidden rounded-xl border border-white/10 px-4 py-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/50 hover:bg-rose-500/[.035] hover:shadow-lg hover:shadow-rose-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-400/40">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-violet-300/20 bg-violet-400/[.08] text-violet-200">
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9.75 6.75 12 9 14.25m6-4.5 2.25 2.25L15 14.25M3.75 3.75h16.5v16.5H3.75z"/></svg>
-          </span>
-          <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-slate-100">Bad Git Commit Deploy</span><span class="mt-1 block font-mono text-[10px] text-slate-500">checkout-api · Release config</span><span class="mt-3 inline-flex rounded border border-rose-400/20 bg-rose-400/[.06] px-1.5 py-0.5 font-mono text-[9px] text-rose-300">SEV-1</span></span>
-          <span class="scenario-spinner hidden h-4 w-4 animate-spin rounded-full border-2 border-amber-300/30 border-t-amber-300"></span><svg class="scenario-arrow text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-300" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <button data-scenario="redis_memory_spike" class="scenario-button glass-panel group relative flex min-h-[132px] items-center gap-4 overflow-hidden rounded-xl border border-white/10 px-4 py-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/50 hover:bg-rose-500/[.035] hover:shadow-lg hover:shadow-rose-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-400/40">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-300/20 bg-cyan-400/[.07] text-cyan-200">
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21l1.5-7.5H3.75Z"/></svg>
-          </span>
-          <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-slate-100">Redis Memory Spike</span><span class="mt-1 block font-mono text-[10px] text-slate-500">session-cache · Redis</span><span class="mt-3 inline-flex rounded border border-rose-400/20 bg-rose-400/[.06] px-1.5 py-0.5 font-mono text-[9px] text-rose-300">SEV-1</span></span>
-          <span class="scenario-spinner hidden h-4 w-4 animate-spin rounded-full border-2 border-violet/30 border-t-violet"></span><svg class="scenario-arrow text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-300" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+
+      <div id="panel-chaos" role="tabpanel" aria-labelledby="tab-chaos">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <button data-scenario="db_pool_exhaustion" class="scenario-button glass-panel group relative flex min-h-[132px] items-center gap-4 overflow-hidden rounded-xl border border-white/10 px-4 py-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/50 hover:bg-rose-500/[.035] hover:shadow-lg hover:shadow-rose-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-400/40">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-amber-300/20 bg-gradient-to-br from-amber-400/10 to-rose-400/[.07] text-amber-200">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 1.243-3.694 2.25-8.25 2.25s-8.25-1.007-8.25-2.25m16.5 0c0-1.243-3.694-2.25-8.25-2.25S3.75 5.132 3.75 6.375m16.5 0v11.25c0 1.243-3.694 2.25-8.25 2.25s-8.25-1.007-8.25-2.25V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0c0 1.243-3.694 2.25-8.25 2.25s-8.25-1.007-8.25-2.25m16.5 0v3.75m-16.5-3.75v3.75m16.5 0c0 1.243-3.694 2.25-8.25 2.25s-8.25-1.007-8.25-2.25"/></svg>
+            </span>
+            <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-slate-100">DB Pool Exhaustion</span><span class="mt-1 block font-mono text-[10px] text-slate-500">orders-api · PostgreSQL</span><span class="mt-3 inline-flex rounded border border-rose-400/20 bg-rose-400/[.06] px-1.5 py-0.5 font-mono text-[9px] text-rose-300">SEV-1</span></span>
+            <span class="scenario-spinner hidden h-4 w-4 animate-spin rounded-full border-2 border-rose-300/30 border-t-rose-300"></span><svg class="scenario-arrow text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-300" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button data-scenario="bad_git_commit_deploy" class="scenario-button glass-panel group relative flex min-h-[132px] items-center gap-4 overflow-hidden rounded-xl border border-white/10 px-4 py-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/50 hover:bg-rose-500/[.035] hover:shadow-lg hover:shadow-rose-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-400/40">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-violet-300/20 bg-violet-400/[.08] text-violet-200">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9.75 6.75 12 9 14.25m6-4.5 2.25 2.25L15 14.25M3.75 3.75h16.5v16.5H3.75z"/></svg>
+            </span>
+            <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-slate-100">Bad Git Commit Deploy</span><span class="mt-1 block font-mono text-[10px] text-slate-500">checkout-api · Release config</span><span class="mt-3 inline-flex rounded border border-rose-400/20 bg-rose-400/[.06] px-1.5 py-0.5 font-mono text-[9px] text-rose-300">SEV-1</span></span>
+            <span class="scenario-spinner hidden h-4 w-4 animate-spin rounded-full border-2 border-amber-300/30 border-t-amber-300"></span><svg class="scenario-arrow text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-300" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button data-scenario="redis_memory_spike" class="scenario-button glass-panel group relative flex min-h-[132px] items-center gap-4 overflow-hidden rounded-xl border border-white/10 px-4 py-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/50 hover:bg-rose-500/[.035] hover:shadow-lg hover:shadow-rose-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-400/40">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-300/20 bg-cyan-400/[.07] text-cyan-200">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21l1.5-7.5H3.75Z"/></svg>
+            </span>
+            <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-slate-100">Redis Memory Spike</span><span class="mt-1 block font-mono text-[10px] text-slate-500">session-cache · Redis</span><span class="mt-3 inline-flex rounded border border-rose-400/20 bg-rose-400/[.06] px-1.5 py-0.5 font-mono text-[9px] text-rose-300">SEV-1</span></span>
+            <span class="scenario-spinner hidden h-4 w-4 animate-spin rounded-full border-2 border-violet/30 border-t-violet"></span><svg class="scenario-arrow text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-300" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
       </div>
+
+      <div id="panel-zero-leak-lab" class="hidden space-y-4" role="tabpanel" aria-labelledby="tab-lab">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div class="flex-1">
+            <label for="custom-service" class="mb-1 block font-mono text-[10px] uppercase tracking-[.12em] text-slate-400">Target Service Name</label>
+            <input id="custom-service" type="text" value="payments-api" maxlength="200" class="w-full rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 font-mono text-xs text-slate-100 focus:border-emerald-400/50 focus:outline-none sm:max-w-xs" placeholder="e.g. payments-api">
+          </div>
+          <button id="load-sample-dirty" type="button" class="inline-flex items-center gap-1.5 self-start rounded-lg border border-amber-300/30 bg-amber-400/10 px-3 py-2 font-mono text-[10px] font-semibold text-amber-200 transition hover:bg-amber-400/20">
+            Load Sample Dirty Payload
+          </button>
+        </div>
+        <div>
+          <label for="custom-logs" class="mb-1 block font-mono text-[10px] uppercase tracking-[.12em] text-slate-400">Raw Stack Trace or Log Payload (Pre-Redaction)</label>
+          <textarea id="custom-logs" rows="5" class="w-full rounded-xl border border-white/10 bg-slate-950/70 p-3 font-mono text-xs leading-5 text-slate-200 focus:border-emerald-400/50 focus:outline-none" placeholder="Paste any stack trace, DB error, or Kubernetes log containing secrets, URIs, JWTs, or emails..."></textarea>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="preview-redaction-btn" type="button" class="inline-flex items-center gap-2 rounded-xl border border-indigo-400/35 bg-indigo-500/15 px-4 py-2.5 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25">
+            Preview Redaction Diff
+          </button>
+          <button id="run-custom-rca-btn" type="button" class="inline-flex items-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-300 to-cyan-300 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:from-emerald-200 hover:to-cyan-200">
+            Run Live RCA on Payload
+          </button>
+        </div>
+        <div id="redaction-diff-panel" class="hidden rounded-xl border border-emerald-400/20 bg-slate-950/70 p-4">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-[.14em] text-emerald-300">Zero-Leak Diff Preview</span>
+            <span id="redaction-diff-badge" class="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-[10px] text-emerald-200"></span>
+          </div>
+          <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div>
+              <p class="mb-1 font-mono text-[9px] uppercase tracking-[.12em] text-rose-300">Raw Input (Untrusted)</p>
+              <pre id="redaction-raw-out" class="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-rose-400/20 bg-rose-500/[.04] p-3 font-mono text-[11px] leading-5 text-slate-300"></pre>
+            </div>
+            <div>
+              <p class="mb-1 font-mono text-[9px] uppercase tracking-[.12em] text-emerald-300">PII-Scrubbed Output (Sent to LLM)</p>
+              <pre id="redaction-scrubbed-out" class="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-emerald-400/20 bg-emerald-500/[.04] p-3 font-mono text-[11px] leading-5 text-slate-200"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <p id="trigger-error" role="alert" class="mt-3 hidden text-xs text-rose-300"></p>
     </section>
 
@@ -277,7 +324,7 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             </span>
             <p class="text-sm font-medium text-slate-400">Standing by for a signal</p>
-            <p class="mt-1 max-w-[250px] text-xs leading-5 text-slate-600">Choose a chaos scenario to start a live, step-by-step agent investigation.</p>
+            <p class="mt-1 max-w-[260px] text-xs leading-5 text-slate-600">Choose a chaos scenario or submit a custom trace in the Zero-Leak Lab.</p>
           </div>
         </div>
         <div class="flex items-center justify-between border-t border-white/[.06] px-5 py-3 font-mono text-[9px] uppercase tracking-[.13em] text-slate-600 sm:px-6">
@@ -328,10 +375,13 @@
               <ul id="evidence" class="flex flex-wrap gap-2"></ul>
             </div>
             <div class="glass-control mb-5 rounded-xl border border-white/10 p-4">
-              <h3 class="mb-1.5 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.14em] text-slate-400">
-                <svg class="h-4 w-4 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21.75 6.75-3.75 3.75m0 0a3.75 3.75 0 0 1-5.303-5.303l3.75-3.75m1.553 9.053-6.75 6.75a2.25 2.25 0 0 1-3.182-3.182l6.75-6.75m-3.568 3.568L9.75 8.25m0 0L6 4.5 3 7.5l3.75 3.75m3-3-3 3"/></svg>
-                Suggested remediation
-              </h3>
+              <div class="mb-2.5 flex items-center justify-between gap-2">
+                <h3 class="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.14em] text-slate-400">
+                  <svg class="h-4 w-4 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21.75 6.75-3.75 3.75m0 0a3.75 3.75 0 0 1-5.303-5.303l3.75-3.75m1.553 9.053-6.75 6.75a2.25 2.25 0 0 1-3.182-3.182l6.75-6.75m-3.568 3.568L9.75 8.25m0 0L6 4.5 3 7.5l3.75 3.75m3-3-3 3"/></svg>
+                  Suggested remediation
+                </h3>
+                <button id="copy-fix-btn" type="button" class="rounded-md border border-emerald-400/25 bg-emerald-400/[.08] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[.08em] text-emerald-300 transition hover:bg-emerald-400/20">Copy Fix</button>
+              </div>
               <ol id="suggested-fix" class="space-y-2 text-xs leading-5 text-slate-300"></ol>
             </div>
             <button id="approve-button" class="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-300 to-cyan-300 px-4 py-3 text-[13px] font-semibold text-slate-950 shadow-[0_8px_24px_rgba(52,211,153,.2)] transition hover:from-emerald-200 hover:to-cyan-200 focus:outline-none focus:ring-2 focus:ring-emerald-300/50 focus:ring-offset-2 focus:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-50">
@@ -343,18 +393,31 @@
         </div>
       </article>
     </section>
+
     <section aria-labelledby="history-heading" class="glass-panel mt-6 overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/40">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-6">
+      <div class="flex flex-col gap-3 border-b border-white/10 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
         <div>
           <div class="mb-1 font-mono text-[10px] uppercase tracking-[.16em] text-violet">Persistent event archive</div>
           <h2 id="history-heading" class="text-sm font-semibold text-slate-100">Recent Incidents History</h2>
         </div>
-        <button id="refresh-history" class="rounded-lg border border-white/[.08] px-3 py-1.5 font-mono text-[9px] uppercase tracking-[.12em] text-slate-400 transition hover:border-white/20 hover:text-slate-200">Refresh</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="history-status-filters" class="flex flex-wrap gap-1">
+            <button type="button" data-status-filter="ALL" class="history-filter-btn rounded-md border border-emerald-400/35 bg-emerald-400/15 px-2 py-1 font-mono text-[9px] font-semibold text-emerald-200">ALL</button>
+            <button type="button" data-status-filter="OPEN" class="history-filter-btn rounded-md border border-white/10 px-2 py-1 font-mono text-[9px] text-slate-400 hover:text-slate-200">OPEN</button>
+            <button type="button" data-status-filter="ANALYZING" class="history-filter-btn rounded-md border border-white/10 px-2 py-1 font-mono text-[9px] text-slate-400 hover:text-slate-200">ANALYZING</button>
+            <button type="button" data-status-filter="AWAITING_APPROVAL" class="history-filter-btn rounded-md border border-white/10 px-2 py-1 font-mono text-[9px] text-slate-400 hover:text-slate-200">AWAITING_APPROVAL</button>
+            <button type="button" data-status-filter="RESOLVED" class="history-filter-btn rounded-md border border-white/10 px-2 py-1 font-mono text-[9px] text-slate-400 hover:text-slate-200">RESOLVED</button>
+            <button type="button" data-status-filter="FAILED" class="history-filter-btn rounded-md border border-white/10 px-2 py-1 font-mono text-[9px] text-slate-400 hover:text-slate-200">FAILED</button>
+          </div>
+          <input id="history-service-filter" type="search" placeholder="Filter service…" aria-label="Filter incidents by service" class="w-36 rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1 font-mono text-[10px] text-slate-200 placeholder:text-slate-500 focus:border-indigo-400/50 focus:outline-none">
+          <button id="refresh-history" class="rounded-lg border border-white/[.08] px-3 py-1.5 font-mono text-[9px] uppercase tracking-[.12em] text-slate-400 transition hover:border-white/20 hover:text-slate-200">Refresh</button>
+        </div>
       </div>
       <div id="incident-history" aria-live="polite" class="divide-y divide-white/[.05] px-5 sm:px-6">
         <p id="history-loading" class="py-6 text-center text-xs text-slate-500">Loading persisted incidents…</p>
       </div>
     </section>
+
     <footer class="mt-7 flex flex-wrap items-center justify-between gap-2 border-t border-white/[.05] pt-4 font-mono text-[9px] uppercase tracking-[.12em] text-slate-600">
       <span>VigilantOps reliability platform <span class="text-slate-700">·</span> Incident response workspace</span>
       <span>All chaos scenarios are simulated <span class="text-slate-700">·</span> No production changes</span>
@@ -384,6 +447,75 @@
     </div>
   </div>
 
+  <div id="arch-drawer" class="fixed inset-0 z-50 hidden justify-end bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="arch-drawer-title">
+    <div class="glass-panel feed-scroll relative flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-white/10 bg-slate-900/95 p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-[.16em] text-indigo-300">System Blueprint &amp; Benchmark</p>
+          <h2 id="arch-drawer-title" class="mt-1 text-xl font-semibold text-slate-100">VigilantOps Architecture &amp; 8/8 Eval Scorecard</h2>
+        </div>
+        <button id="arch-drawer-close" type="button" class="grid h-8 w-8 place-items-center rounded-lg border border-white/10 text-slate-400 transition hover:text-white" aria-label="Close Architecture and Evals drawer">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="mt-5 space-y-6">
+        <section>
+          <h3 class="mb-3 font-mono text-[10px] uppercase tracking-[.14em] text-emerald-300">1 · Parallel LangGraph Execution DAG</h3>
+          <div class="grid gap-2.5 rounded-xl border border-white/10 bg-slate-950/70 p-4 font-mono text-[11px]">
+            <div class="rounded-lg border border-cyan-400/25 bg-cyan-400/[.06] px-3 py-2 text-cyan-200">Webhook / Incident Trigger <span class="text-slate-500">→ FastAPI + SQLite WAL</span></div>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div class="rounded-lg border border-amber-300/25 bg-amber-400/[.06] px-3 py-2 text-amber-200">Parallel Branch A: Sanitized Logs <span class="block text-[10px] text-slate-400">Regex PII &amp; Secret Scrubber</span></div>
+              <div class="rounded-lg border border-violet-300/25 bg-violet-400/[.06] px-3 py-2 text-violet-200">Parallel Branch B: Git Diffs <span class="block text-[10px] text-slate-400">GitHub Commit Patch Correlation</span></div>
+            </div>
+            <div class="rounded-lg border border-indigo-400/25 bg-indigo-400/[.06] px-3 py-2 text-indigo-200">Hybrid Runbook Retrieval <span class="text-slate-400">· 8 SRE Runbooks + Resolved SQLite Post-Mortems</span></div>
+            <div class="rounded-lg border border-emerald-400/25 bg-emerald-400/[.06] px-3 py-2 text-emerald-200">Pydantic RCAReport (Groq + Gemini Fallback) <span class="block text-[10px] text-slate-400">25s timeout · 2 retries · outbound report scrubbing</span></div>
+            <div class="rounded-lg border border-white/15 bg-white/[.03] px-3 py-2 text-slate-200">HITL Rollback Gate &amp; 4-Tool MCP Server <span class="block text-[10px] text-slate-400">SSE Stream · Slack Block Kit · VS Code / Claude Desktop</span></div>
+          </div>
+        </section>
+
+        <section>
+          <h3 class="mb-3 font-mono text-[10px] uppercase tracking-[.14em] text-amber-300">2 · Active Security Guardrails</h3>
+          <ul class="grid grid-cols-1 gap-2 text-xs text-slate-300 sm:grid-cols-2">
+            <li class="rounded-lg border border-white/10 bg-slate-950/60 px-3 py-2">AWS, JWT, PEM Private Keys &amp; Vendor Tokens redacted</li>
+            <li class="rounded-lg border border-white/10 bg-slate-950/60 px-3 py-2">Password-only &amp; user:pass DB/Redis URIs masked</li>
+            <li class="rounded-lg border border-white/10 bg-slate-950/60 px-3 py-2">Outbound RCAReport &amp; Git diff scrubbing before persistence</li>
+            <li class="rounded-lg border border-white/10 bg-slate-950/60 px-3 py-2">Fail-closed HMAC-SHA256 webhook + replay protection</li>
+            <li class="rounded-lg border border-white/10 bg-slate-950/60 px-3 py-2">Token-bucket rate limiting on /incidents, /simulate, /mcp</li>
+            <li class="rounded-lg border border-white/10 bg-slate-950/60 px-3 py-2">Signed HttpOnly session attribution on rollback approvals</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3 class="mb-3 font-mono text-[10px] uppercase tracking-[.14em] text-cyan-200">3 · Verified Benchmark Scorecard (8/8 Scenarios)</h3>
+          <div class="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div class="rounded-xl border border-emerald-400/25 bg-emerald-400/[.06] p-3"><p class="font-mono text-[9px] text-slate-400">AVG RCA SCORE</p><p class="mt-1 font-mono text-lg font-bold text-emerald-300">5.00 / 5</p></div>
+            <div class="rounded-xl border border-cyan-400/25 bg-cyan-400/[.06] p-3"><p class="font-mono text-[9px] text-slate-400">TOOL PRECISION</p><p class="mt-1 font-mono text-lg font-bold text-cyan-200">8 / 8</p></div>
+            <div class="rounded-xl border border-indigo-400/25 bg-indigo-400/[.06] p-3"><p class="font-mono text-[9px] text-slate-400">LEAKED SECRETS</p><p class="mt-1 font-mono text-lg font-bold text-indigo-300">0</p></div>
+            <div class="rounded-xl border border-amber-400/25 bg-amber-400/[.06] p-3"><p class="font-mono text-[9px] text-slate-400">AVG LATENCY</p><p class="mt-1 font-mono text-lg font-bold text-amber-200">9.59s</p></div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-white/10 bg-slate-950/70">
+            <table class="w-full text-left font-mono text-[11px] text-slate-300">
+              <thead class="border-b border-white/10 text-[9px] uppercase text-slate-500">
+                <tr><th class="px-3 py-2">Scenario</th><th class="px-3 py-2">Score</th><th class="px-3 py-2">Redaction</th><th class="px-3 py-2">Tools</th></tr>
+              </thead>
+              <tbody class="divide-y divide-white/[.05]">
+                <tr><td class="px-3 py-1.5">db-pool-exhaustion</td><td class="px-3 py-1.5 text-emerald-300">5/5</td><td class="px-3 py-1.5">PASS</td><td class="px-3 py-1.5">PASS</td></tr>
+                <tr><td class="px-3 py-1.5">bad-git-commit-deploy</td><td class="px-3 py-1.5 text-emerald-300">5/5</td><td class="px-3 py-1.5">PASS</td><td class="px-3 py-1.5">PASS</td></tr>
+                <tr><td class="px-3 py-1.5">redis-oom-spike</td><td class="px-3 py-1.5 text-emerald-300">5/5</td><td class="px-3 py-1.5">PASS</td><td class="px-3 py-1.5">PASS</td></tr>
+                <tr><td class="px-3 py-1.5">expired-ssl-certificate</td><td class="px-3 py-1.5 text-emerald-300">5/5</td><td class="px-3 py-1.5">PASS</td><td class="px-3 py-1.5">PASS</td></tr>
+                <tr><td class="px-3 py-1.5">upstream-api-429</td><td class="px-3 py-1.5 text-emerald-300">5/5</td><td class="px-3 py-1.5">PASS</td><td class="px-3 py-1.5">PASS</td></tr>
+                <tr><td class="px-3 py-1.5">kafka-consumer-lag</td><td class="px-3 py-1.5 text-emerald-300">5/5</td><td class="px-3 py-1.5">PASS</td><td class="px-3 py-1.5">PASS</td></tr>
+                <tr><td class="px-3 py-1.5">kubernetes-crashloop</td><td class="px-3 py-1.5 text-emerald-300">5/5</td><td class="px-3 py-1.5">PASS</td><td class="px-3 py-1.5">PASS</td></tr>
+                <tr><td class="px-3 py-1.5">missing-environment-variable</td><td class="px-3 py-1.5 text-emerald-300">5/5</td><td class="px-3 py-1.5">PASS</td><td class="px-3 py-1.5">PASS</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <script>
     const buttons = [...document.querySelectorAll(".scenario-button")];
     const feed = document.querySelector("#feed");
@@ -391,29 +523,75 @@
     const triggerError = document.querySelector("#trigger-error");
     const approveButton = document.querySelector("#approve-button");
     const historyList = document.querySelector("#incident-history");
-    const themeToggle = document.querySelector("#theme-toggle");
+    const themeToggleButtons = [...document.querySelectorAll(".theme-toggle-btn")];
     const authModal = document.querySelector("#auth-modal");
+    const archDrawer = document.querySelector("#arch-drawer");
     const navSignIn = document.querySelector("#nav-github-sign-in");
     const operatorProfile = document.querySelector("#operator-profile");
     const operatorAvatar = document.querySelector("#operator-avatar");
     const operatorUsername = document.querySelector("#operator-username");
+    const tabChaos = document.querySelector("#tab-chaos");
+    const tabLab = document.querySelector("#tab-lab");
+    const panelChaos = document.querySelector("#panel-chaos");
+    const panelLab = document.querySelector("#panel-zero-leak-lab");
+    const customService = document.querySelector("#custom-service");
+    const customLogs = document.querySelector("#custom-logs");
+    const copyFixBtn = document.querySelector("#copy-fix-btn");
+    const historyServiceFilter = document.querySelector("#history-service-filter");
+    const historyFilterButtons = [...document.querySelectorAll(".history-filter-btn")];
+
     let currentOperator = null;
     let activeIncidentId = null;
     let eventSource = null;
+    let renderedEventCount = 0;
+    let currentSuggestedFix = "";
+    let allIncidents = [];
+    let selectedStatusFilter = "ALL";
 
     function applyTheme(theme) {
       const isDark = theme === "dark";
       document.documentElement.classList.toggle("dark", isDark);
       localStorage.setItem("theme", isDark ? "dark" : "light");
-      themeToggle.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} mode`);
-      themeToggle.title = `Switch to ${isDark ? "light" : "dark"} mode`;
+      themeToggleButtons.forEach(btn => {
+        btn.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} mode`);
+        btn.title = `Switch to ${isDark ? "light" : "dark"} mode`;
+      });
       document.querySelector('meta[name="theme-color"]').content = isDark ? "#050814" : "#f8fafc";
     }
 
-    themeToggle.addEventListener("click", () => {
-      applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+    themeToggleButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+      });
     });
     applyTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+
+    function switchTriggerTab(mode) {
+      const isLab = mode === "lab";
+      panelChaos.classList.toggle("hidden", isLab);
+      panelLab.classList.toggle("hidden", !isLab);
+      tabChaos.setAttribute("aria-selected", String(!isLab));
+      tabLab.setAttribute("aria-selected", String(isLab));
+      tabChaos.className = `rounded-lg px-3 py-1.5 font-mono text-[10px] font-semibold transition ${!isLab ? "bg-emerald-400/15 text-emerald-200" : "text-slate-400 hover:text-slate-200"}`;
+      tabLab.className = `rounded-lg px-3 py-1.5 font-mono text-[10px] font-semibold transition ${isLab ? "bg-emerald-400/15 text-emerald-200" : "text-slate-400 hover:text-slate-200"}`;
+    }
+    tabChaos.addEventListener("click", () => switchTriggerTab("chaos"));
+    tabLab.addEventListener("click", () => switchTriggerTab("lab"));
+
+    function showArchDrawer() {
+      archDrawer.classList.remove("hidden");
+      archDrawer.classList.add("flex");
+      document.querySelector("#arch-drawer-close").focus();
+    }
+    function hideArchDrawer() {
+      archDrawer.classList.add("hidden");
+      archDrawer.classList.remove("flex");
+    }
+    document.querySelector("#arch-drawer-open").addEventListener("click", showArchDrawer);
+    document.querySelector("#arch-drawer-close").addEventListener("click", hideArchDrawer);
+    archDrawer.addEventListener("click", event => {
+      if (event.target === archDrawer) hideArchDrawer();
+    });
 
     function showAuthModal() {
       document.querySelector("#auth-modal-error").classList.add("hidden");
@@ -421,11 +599,20 @@
       authModal.classList.add("flex");
       document.querySelector("#auth-modal-guest").focus();
     }
-
     function hideAuthModal() {
       authModal.classList.add("hidden");
       authModal.classList.remove("flex");
     }
+    document.querySelector("#auth-modal-close").addEventListener("click", hideAuthModal);
+    authModal.addEventListener("click", event => {
+      if (event.target === authModal) hideAuthModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        if (!authModal.classList.contains("hidden")) hideAuthModal();
+        if (!archDrawer.classList.contains("hidden")) hideArchDrawer();
+      }
+    });
 
     function renderOperator(operator) {
       currentOperator = operator;
@@ -464,24 +651,15 @@
       }
     }
 
-    document.querySelector("#auth-modal-close").addEventListener("click", hideAuthModal);
-    authModal.addEventListener("click", event => {
-      if (event.target === authModal) hideAuthModal();
-    });
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && !authModal.classList.contains("hidden")) hideAuthModal();
-    });
     document.querySelector("#auth-modal-github-link").addEventListener("click", () => {
-      if (activeIncidentId) {
-        sessionStorage.setItem("pendingApprovalIncident", activeIncidentId);
-      }
+      if (activeIncidentId) sessionStorage.setItem("pendingApprovalIncident", activeIncidentId);
     });
     document.querySelector("#auth-modal-guest").addEventListener("click", async () => {
       const guestButton = document.querySelector("#auth-modal-guest");
-      const error = document.querySelector("#auth-modal-error");
+      const errorEl = document.querySelector("#auth-modal-error");
       guestButton.disabled = true;
       guestButton.textContent = "Starting guest session…";
-      error.classList.add("hidden");
+      errorEl.classList.add("hidden");
       try {
         const response = await fetch("/auth/guest", { method: "POST" });
         const result = await response.json();
@@ -490,7 +668,8 @@
         hideAuthModal();
         if (activeIncidentId) await performApproval();
       } catch (error) {
-        errorElementMessage(error);
+        errorEl.textContent = error.message;
+        errorEl.classList.remove("hidden");
       } finally {
         guestButton.disabled = false;
         guestButton.textContent = "Continue as Guest Operator (Demo)";
@@ -506,19 +685,10 @@
       }
     });
 
-    function errorElementMessage(error) {
-      const message = document.querySelector("#auth-modal-error");
-      message.textContent = error.message;
-      message.classList.remove("hidden");
-    }
-
     void refreshOperator();
 
-    function formatIST(value, options = {}) {
-      return new Intl.DateTimeFormat("en-IN", {
-        timeZone: "Asia/Kolkata",
-        ...options
-      }).format(value);
+    function formatTimeZone(value, timeZone, options = {}) {
+      return new Intl.DateTimeFormat("en-GB", { timeZone, ...options }).format(value);
     }
 
     function setFeedState(label, tone = "idle") {
@@ -529,7 +699,7 @@
         resolved: ["border-mint/20 text-mint", "bg-mint"],
         failed: ["border-rose-400/20 text-rose-300", "bg-rose-400"]
       };
-      const [badge, dot] = styles[tone];
+      const [badge, dot] = styles[tone] || styles.idle;
       feedState.className = `flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[.12em] ${badge}`;
       feedState.replaceChildren();
       const indicator = document.createElement("span");
@@ -575,11 +745,61 @@
       label.textContent = message;
       const time = document.createElement("p");
       time.className = "mt-1 font-mono text-[9px] text-slate-600";
-      time.textContent = `${formatIST(new Date(), { hour: "2-digit", minute: "2-digit", second: "2-digit" })}${latency == null ? "" : ` · ${Number(latency).toFixed(1)} ms`}`;
+      time.textContent = `${formatTimeZone(new Date(), "UTC", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })} UTC${latency == null ? "" : ` · ${Number(latency).toFixed(1)} ms`}`;
       copy.append(type, label, time);
       row.append(indicator, copy);
       feed.append(row);
       feed.scrollTop = feed.scrollHeight;
+    }
+
+    function renderRedactedText(container, text) {
+      container.replaceChildren();
+      const pattern = /(\[REDACTED(?:_[A-Z_]+)?\])/g;
+      let lastIndex = 0;
+      for (const match of text.matchAll(pattern)) {
+        const index = match.index ?? 0;
+        if (index > lastIndex) {
+          container.append(document.createTextNode(text.slice(lastIndex, index)));
+        }
+        const badge = document.createElement("span");
+        badge.className = "mx-0.5 inline-block rounded border border-emerald-400/40 bg-emerald-400/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300";
+        badge.textContent = match[0];
+        container.append(badge);
+        lastIndex = index + match[0].length;
+      }
+      if (lastIndex < text.length) {
+        container.append(document.createTextNode(text.slice(lastIndex)));
+      }
+    }
+
+    function buildRemediationContent(text) {
+      const container = document.createElement("div");
+      container.className = "min-w-0 flex-1 space-y-1.5";
+      const codePattern = /`([^`]+)`/g;
+      const isDiffOrCommandLine = /^[+-]\s*\S|^(?:kubectl|git|docker|psql|redis-cli|export|ALTER|CREATE|SET)\b/i.test(text);
+      if (isDiffOrCommandLine) {
+        const code = document.createElement("pre");
+        const isAdd = text.startsWith("+");
+        const isDel = text.startsWith("-");
+        code.className = `overflow-x-auto rounded-lg border px-3 py-2 font-mono text-[11px] ${isAdd ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-200" : isDel ? "border-rose-400/25 bg-rose-500/10 text-rose-200" : "border-white/10 bg-slate-950/70 text-cyan-200"}`;
+        code.textContent = text;
+        container.append(code);
+        return container;
+      }
+      const line = document.createElement("span");
+      let lastIndex = 0;
+      for (const match of text.matchAll(codePattern)) {
+        const idx = match.index ?? 0;
+        if (idx > lastIndex) line.append(document.createTextNode(text.slice(lastIndex, idx)));
+        const inlineCode = document.createElement("code");
+        inlineCode.className = "rounded border border-white/10 bg-slate-950/70 px-1.5 py-0.5 font-mono text-[11px] text-cyan-200";
+        inlineCode.textContent = match[1];
+        line.append(inlineCode);
+        lastIndex = idx + match[0].length;
+      }
+      if (lastIndex < text.length) line.append(document.createTextNode(text.slice(lastIndex)));
+      container.append(line);
+      return container;
     }
 
     function renderReport(report, status = "AWAITING_APPROVAL") {
@@ -593,20 +813,21 @@
       document.querySelector("#confidence-ring-value").textContent = `${percent}`;
       document.querySelector("#root-cause").textContent = report.root_cause;
       document.querySelector("#affected-service").textContent = report.affected_service;
+      currentSuggestedFix = report.suggested_fix;
+
       const remediation = document.querySelector("#suggested-fix");
       remediation.replaceChildren();
       const fixes = report.suggested_fix.split(/\r?\n/).map(line => line.replace(/^\s*(?:\d+[.)]|[-*])\s*/, "").trim()).filter(Boolean);
       for (const [index, fix] of fixes.entries()) {
         const item = document.createElement("li");
-        item.className = "flex gap-2.5";
+        item.className = "flex items-start gap-2.5";
         const number = document.createElement("span");
-        number.className = "grid h-5 w-5 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/[.06] font-mono text-[9px] text-emerald-300";
+        number.className = "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/[.06] font-mono text-[9px] text-emerald-300";
         number.textContent = `${index + 1}`;
-        const text = document.createElement("span");
-        text.textContent = fix;
-        item.append(number, text);
+        item.append(number, buildRemediationContent(fix));
         remediation.append(item);
       }
+
       const list = document.querySelector("#evidence");
       list.replaceChildren();
       for (const citation of report.evidence) {
@@ -639,62 +860,96 @@
       setFeedState(isResolved ? "Resolved" : "RCA ready", isResolved ? "resolved" : "ready");
     }
 
+    copyFixBtn.addEventListener("click", async () => {
+      if (!currentSuggestedFix) return;
+      try {
+        await navigator.clipboard.writeText(currentSuggestedFix);
+        copyFixBtn.textContent = "Copied!";
+        setTimeout(() => { copyFixBtn.textContent = "Copy Fix"; }, 1400);
+      } catch (error) {
+        console.warn("Could not copy suggested fix", error);
+      }
+    });
+
+    function renderHistoryList() {
+      const needle = historyServiceFilter.value.trim().toLowerCase();
+      const filtered = allIncidents.filter(incident => {
+        const matchesStatus = selectedStatusFilter === "ALL" || incident.status === selectedStatusFilter;
+        const matchesService = !needle || incident.service_name.toLowerCase().includes(needle);
+        return matchesStatus && matchesService;
+      });
+      historyList.replaceChildren();
+      if (!filtered.length) {
+        const empty = document.createElement("p");
+        empty.className = "py-7 text-center text-xs text-slate-500";
+        empty.textContent = allIncidents.length ? "No incidents match the active filters." : "No incidents recorded yet.";
+        historyList.append(empty);
+        return;
+      }
+      const statusStyles = {
+        OPEN: "border-rose-400/20 bg-rose-400/[.06] text-rose-300",
+        ANALYZING: "border-amber-300/20 bg-amber-300/[.06] text-amber-200",
+        AWAITING_APPROVAL: "border-blue-400/20 bg-blue-400/[.06] text-blue-300",
+        RESOLVED: "border-emerald-400/20 bg-emerald-400/[.06] text-emerald-300",
+        FAILED: "border-rose-400/25 bg-rose-400/[.08] text-rose-300"
+      };
+      for (const incident of filtered) {
+        const row = document.createElement("article");
+        row.className = "flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between";
+        const details = document.createElement("div");
+        details.className = "min-w-0";
+        const heading = document.createElement("div");
+        heading.className = "flex flex-wrap items-center gap-2";
+        const service = document.createElement("span");
+        service.className = "text-xs font-semibold text-slate-200";
+        service.textContent = incident.service_name;
+        const badge = document.createElement("span");
+        badge.className = `rounded border px-1.5 py-0.5 font-mono text-[8px] tracking-[.1em] ${statusStyles[incident.status] || "border-white/10 text-slate-400"}`;
+        badge.textContent = incident.status.replaceAll("_", " ");
+        heading.append(service, badge);
+        const summary = document.createElement("p");
+        summary.className = "mt-1.5 line-clamp-2 text-[11px] leading-5 text-slate-400";
+        summary.textContent = incident.rca_report?.root_cause || "RCA is not available yet.";
+        const timestamp = document.createElement("p");
+        timestamp.className = "mt-1 font-mono text-[9px] text-slate-600";
+        timestamp.textContent = `${formatTimeZone(new Date(incident.created_at), "Asia/Kolkata", { dateStyle: "medium", timeStyle: "short" })} IST · ${incident.id.slice(0, 12).toUpperCase()}${incident.approved_by ? ` · Approved by ${incident.approved_by}` : ""}`;
+        details.append(heading, summary, timestamp);
+        const controls = document.createElement("div");
+        controls.className = "flex shrink-0 items-center gap-3";
+        const outcome = document.createElement("span");
+        outcome.className = "hidden font-mono text-[9px] text-slate-500 sm:inline";
+        outcome.textContent = incident.resolved_at
+          ? `Resolved ${formatTimeZone(new Date(incident.resolved_at), "Asia/Kolkata", { dateStyle: "medium", timeStyle: "short" })} IST`
+          : `${incident.trace_events.length} trace events`;
+        const loadButton = document.createElement("button");
+        loadButton.type = "button";
+        loadButton.className = "rounded-lg border border-slate-700 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[.1em] text-slate-400 transition hover:border-indigo-400/40 hover:text-indigo-200";
+        loadButton.textContent = "Load Trace";
+        loadButton.addEventListener("click", () => loadIncidentTrace(incident));
+        controls.append(outcome, loadButton);
+        row.append(details, controls);
+        historyList.append(row);
+      }
+    }
+
+    historyFilterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedStatusFilter = btn.dataset.statusFilter;
+        historyFilterButtons.forEach(other => {
+          const active = other === btn;
+          other.className = `history-filter-btn rounded-md border px-2 py-1 font-mono text-[9px] transition ${active ? "border-emerald-400/35 bg-emerald-400/15 font-semibold text-emerald-200" : "border-white/10 text-slate-400 hover:text-slate-200"}`;
+        });
+        renderHistoryList();
+      });
+    });
+    historyServiceFilter.addEventListener("input", renderHistoryList);
+
     async function loadIncidentHistory() {
       try {
         const response = await fetch("/incidents");
         if (!response.ok) throw new Error("Unable to load incident history");
-        const incidents = await response.json();
-        historyList.replaceChildren();
-        if (!incidents.length) {
-          const empty = document.createElement("p");
-          empty.className = "py-7 text-center text-xs text-slate-500";
-          empty.textContent = "No incidents recorded yet.";
-          historyList.append(empty);
-          return;
-        }
-        for (const incident of incidents) {
-          const row = document.createElement("article");
-          row.className = "flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between";
-          const details = document.createElement("div");
-          details.className = "min-w-0";
-          const heading = document.createElement("div");
-          heading.className = "flex flex-wrap items-center gap-2";
-          const service = document.createElement("span");
-          service.className = "text-xs font-semibold text-slate-200";
-          service.textContent = incident.service_name;
-          const badge = document.createElement("span");
-          const statusStyles = {
-            OPEN: "border-rose-400/20 bg-rose-400/[.06] text-rose-300",
-            ANALYZING: "border-amber-300/20 bg-amber-300/[.06] text-amber-200",
-            AWAITING_APPROVAL: "border-blue-400/20 bg-blue-400/[.06] text-blue-300",
-            RESOLVED: "border-emerald-400/20 bg-emerald-400/[.06] text-emerald-300"
-          };
-          badge.className = `rounded border px-1.5 py-0.5 font-mono text-[8px] tracking-[.1em] ${statusStyles[incident.status] || "border-white/10 text-slate-400"}`;
-          badge.textContent = incident.status.replaceAll("_", " ");
-          heading.append(service, badge);
-          const summary = document.createElement("p");
-          summary.className = "mt-1.5 line-clamp-2 text-[11px] leading-5 text-slate-400";
-          summary.textContent = incident.rca_report?.root_cause || "RCA is not available yet.";
-          const timestamp = document.createElement("p");
-          timestamp.className = "mt-1 font-mono text-[9px] text-slate-600";
-          timestamp.textContent = `${formatIST(new Date(incident.created_at), { dateStyle: "medium", timeStyle: "short" })} IST · ${incident.id.slice(0, 12).toUpperCase()}${incident.approved_by ? ` · Approved by ${incident.approved_by}` : ""}`;
-          details.append(heading, summary, timestamp);
-          const controls = document.createElement("div");
-          controls.className = "flex shrink-0 items-center gap-3";
-          const outcome = document.createElement("span");
-          outcome.className = "hidden font-mono text-[9px] text-slate-500 sm:inline";
-          outcome.textContent = incident.resolved_at
-            ? `Resolved ${formatIST(new Date(incident.resolved_at), { dateStyle: "medium", timeStyle: "short" })} IST`
-            : `${incident.trace_events.length} trace events`;
-          const loadButton = document.createElement("button");
-          loadButton.type = "button";
-          loadButton.className = "rounded-lg border border-slate-700 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[.1em] text-slate-400 transition hover:border-indigo-400/40 hover:text-indigo-200";
-          loadButton.textContent = "Load Trace";
-          loadButton.addEventListener("click", () => loadIncidentTrace(incident));
-          controls.append(outcome, loadButton);
-          row.append(details, controls);
-          historyList.append(row);
-        }
+        allIncidents = await response.json();
+        renderHistoryList();
       } catch (error) {
         historyList.replaceChildren();
         const message = document.createElement("p");
@@ -702,6 +957,64 @@
         message.textContent = error.message;
         historyList.append(message);
       }
+    }
+
+    function attachEventSource(incidentId, afterCursor = 0, onDone = null) {
+      eventSource?.close();
+      renderedEventCount = afterCursor;
+      eventSource = new EventSource(`/incidents/${incidentId}/events?after=${afterCursor}`);
+      const trackEvent = event => {
+        const numericId = Number(event.lastEventId);
+        if (Number.isFinite(numericId) && numericId > 0) {
+          if (numericId <= renderedEventCount) return false;
+          renderedEventCount = numericId;
+        } else {
+          renderedEventCount += 1;
+        }
+        return true;
+      };
+      eventSource.addEventListener("incident", event => {
+        if (!trackEvent(event)) return;
+        const data = JSON.parse(event.data);
+        if (data.service) document.querySelector("#incident-service").textContent = data.service;
+        addFeedEntry(`Incident detected · ${data.error}`, null, "running");
+      });
+      eventSource.addEventListener("step", event => {
+        if (!trackEvent(event)) return;
+        const data = JSON.parse(event.data);
+        addFeedEntry(`Step ${data.step}: ${data.message}`, data.latency_ms, data.kind);
+      });
+      eventSource.addEventListener("report", event => {
+        if (!trackEvent(event)) return;
+        renderReport(JSON.parse(event.data).report);
+      });
+      eventSource.addEventListener("analysis_error", event => {
+        if (!trackEvent(event)) return;
+        const data = JSON.parse(event.data);
+        addFeedEntry(`Analysis failed: ${data.message}`, null, "error");
+        document.querySelector("#rca-badge").textContent = "Analysis failed";
+        setDiagnosisStatus("FAILED");
+        setFeedState("Investigation failed", "failed");
+      });
+      eventSource.addEventListener("complete", event => {
+        trackEvent(event);
+        const { status } = JSON.parse(event.data);
+        if (status === "FAILED") {
+          setDiagnosisStatus("FAILED");
+          setFeedState("Investigation failed", "failed");
+        } else if (status === "AWAITING_APPROVAL") {
+          setFeedState("RCA ready", "ready");
+        }
+        eventSource.close();
+        loadIncidentHistory();
+        onDone?.();
+      });
+      eventSource.onerror = () => {
+        if (eventSource.readyState === EventSource.CLOSED && document.querySelector("#rca-result").classList.contains("hidden")) {
+          setFeedState("Connection interrupted", "failed");
+          onDone?.();
+        }
+      };
     }
 
     function loadIncidentTrace(incident) {
@@ -713,6 +1026,7 @@
       document.querySelector("#incident-service").textContent = incident.service_name;
       document.querySelector("#rca-incident-badge").textContent = `INC ${incident.id.slice(0, 12).toUpperCase()}`;
       document.querySelector("#rca-incident-badge").classList.remove("hidden");
+
       for (const entry of incident.trace_events) {
         if (entry.event === "incident") {
           addFeedEntry(`Incident detected · ${entry.data.error || incident.service_name}`, null, "running");
@@ -724,6 +1038,8 @@
           addFeedEntry(`Analysis failed: ${entry.data.message}`, null, "error");
         } else if (entry.event === "resolved") {
           addFeedEntry(entry.data.message || "Incident resolved", null);
+        } else if (entry.event === "rollback_rejected") {
+          addFeedEntry(entry.data.message || "Rollback rejected", null, "error");
         }
       }
       if (incident.rca_report && !incident.trace_events.some(entry => entry.event === "report")) {
@@ -738,25 +1054,28 @@
         setDiagnosisStatus(incident.status);
         approveButton.disabled = true;
       }
+
+      const hasComplete = incident.trace_events.some(entry => entry.event === "complete");
       if (incident.status === "RESOLVED") {
         setDiagnosisStatus("RESOLVED");
         setFeedState("Resolved", "resolved");
+      } else if (incident.status === "FAILED") {
+        setDiagnosisStatus("FAILED");
+        setFeedState("Investigation failed", "failed");
       } else if (incident.status === "AWAITING_APPROVAL") {
         setFeedState("RCA ready", "ready");
       } else {
         setDiagnosisStatus(incident.status);
         setFeedState(incident.status === "ANALYZING" ? "Investigating" : "Incident open", "live");
+        if (!hasComplete) {
+          attachEventSource(incident.id, incident.trace_events.length);
+        }
       }
     }
 
-    async function launchScenario(scenario, button) {
+    function resetWorkspaceForInvestigation() {
       triggerError.classList.add("hidden");
       triggerError.textContent = "";
-      buttons.forEach(item => { item.disabled = true; });
-      button.dataset.originalLabel = button.querySelector("span.flex-1 span").textContent;
-      button.querySelector("span.flex-1 span").textContent = "Starting drill…";
-      button.querySelector(".scenario-spinner").classList.remove("hidden");
-      button.querySelector(".scenario-arrow").classList.add("hidden");
       document.querySelector("#rca-empty").classList.remove("hidden");
       document.querySelector("#rca-result").classList.add("hidden");
       approveButton.querySelector("span").textContent = "Approve & Execute Rollback";
@@ -769,6 +1088,21 @@
       document.querySelector("#rca-incident-badge").classList.add("hidden");
       document.querySelector("#incident-meta").classList.add("hidden");
       setFeedState("Starting", "live");
+    }
+
+    async function launchScenario(scenario, button) {
+      buttons.forEach(item => { item.disabled = true; });
+      button.dataset.originalLabel = button.querySelector("span.flex-1 span").textContent;
+      button.querySelector("span.flex-1 span").textContent = "Starting drill…";
+      button.querySelector(".scenario-spinner").classList.remove("hidden");
+      button.querySelector(".scenario-arrow").classList.add("hidden");
+      resetWorkspaceForInvestigation();
+      const restoreButtons = () => {
+        buttons.forEach(item => { item.disabled = false; });
+        button.querySelector("span.flex-1 span").textContent = button.dataset.originalLabel;
+        button.querySelector(".scenario-spinner").classList.add("hidden");
+        button.querySelector(".scenario-arrow").classList.remove("hidden");
+      };
       try {
         const response = await fetch("/incidents", {
           method: "POST",
@@ -783,53 +1117,97 @@
         document.querySelector("#rca-incident-badge").classList.remove("hidden");
         document.querySelector("#incident-id").textContent = activeIncidentId.slice(0, 12).toUpperCase();
         document.querySelector("#incident-meta").classList.remove("hidden");
-        eventSource?.close();
-        eventSource = new EventSource(`/incidents/${activeIncidentId}/events`);
-        eventSource.addEventListener("incident", event => {
-          const data = JSON.parse(event.data);
-          document.querySelector("#incident-service").textContent = data.service;
-          addFeedEntry(`Incident detected · ${data.error}`, null, "running");
-        });
-        eventSource.addEventListener("step", event => {
-          const data = JSON.parse(event.data);
-          addFeedEntry(`Step ${data.step}: ${data.message}`, data.latency_ms, data.kind);
-        });
-        eventSource.addEventListener("report", event => renderReport(JSON.parse(event.data).report));
-        eventSource.addEventListener("analysis_error", event => {
-          const data = JSON.parse(event.data);
-          addFeedEntry(`Analysis failed: ${data.message}`, null, "error");
-          document.querySelector("#rca-badge").textContent = "Analysis failed";
-          setDiagnosisStatus("FAILED");
-          setFeedState("Investigation failed", "failed");
-        });
-        eventSource.addEventListener("complete", event => {
-          const { status } = JSON.parse(event.data);
-          if (status === "FAILED") setFeedState("Investigation failed", "failed");
-          else if (status === "AWAITING_APPROVAL") setFeedState("RCA ready", "ready");
-          eventSource.close();
-          loadIncidentHistory();
-          buttons.forEach(item => { item.disabled = false; });
-          button.querySelector("span.flex-1 span").textContent = button.dataset.originalLabel;
-          button.querySelector(".scenario-spinner").classList.add("hidden");
-          button.querySelector(".scenario-arrow").classList.remove("hidden");
-        });
-        eventSource.onerror = () => {
-          if (eventSource.readyState === EventSource.CLOSED && document.querySelector("#rca-result").classList.contains("hidden")) {
-            setFeedState("Connection interrupted", "failed");
-          }
-        };
+        attachEventSource(activeIncidentId, 0, restoreButtons);
       } catch (error) {
         triggerError.textContent = error.message;
         triggerError.classList.remove("hidden");
         setFeedState("Request failed", "failed");
-        buttons.forEach(item => { item.disabled = false; });
-        button.querySelector("span.flex-1 span").textContent = button.dataset.originalLabel;
-        button.querySelector(".scenario-spinner").classList.add("hidden");
-        button.querySelector(".scenario-arrow").classList.remove("hidden");
+        restoreButtons();
       }
     }
 
     buttons.forEach(button => button.addEventListener("click", () => launchScenario(button.dataset.scenario, button)));
+
+    document.querySelector("#load-sample-dirty").addEventListener("click", () => {
+      customService.value = "payments-api";
+      customLogs.value = [
+        "2026-12-02T13:05:11Z ERROR [payments-api] asyncpg.exceptions.PoolAcquireTimeoutError: Timed out acquiring connection",
+        "  redis_url=redis://:supersecret@cache.prod:6379/0",
+        "  aws_access_key_id=AKIAIOSFODNN7EXAMPLE",
+        "  auth_header=Bearer eyJhbGciOiJIUzI1NiJ9.eyJzZXJ2aWNlIjoicGF5bWVudHMtYXBpIn0.demoSignature999",
+        "  oncall_owner=oncall-sre@acme-corp.com"
+      ].join("\n");
+    });
+
+    document.querySelector("#preview-redaction-btn").addEventListener("click", async () => {
+      triggerError.classList.add("hidden");
+      const rawText = customLogs.value.trim();
+      if (!rawText) {
+        triggerError.textContent = "Enter or load a stack trace before previewing redaction.";
+        triggerError.classList.remove("hidden");
+        return;
+      }
+      try {
+        const response = await fetch("/api/redact-preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ raw_text: rawText })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Unable to preview redaction");
+        document.querySelector("#redaction-diff-panel").classList.remove("hidden");
+        document.querySelector("#redaction-diff-badge").textContent = `${data.redacted_count} sensitive values masked`;
+        document.querySelector("#redaction-raw-out").textContent = data.raw_text;
+        renderRedactedText(document.querySelector("#redaction-scrubbed-out"), data.scrubbed_text);
+      } catch (error) {
+        triggerError.textContent = error.message;
+        triggerError.classList.remove("hidden");
+      }
+    });
+
+    document.querySelector("#run-custom-rca-btn").addEventListener("click", async () => {
+      const rawLogs = customLogs.value.trim();
+      const serviceName = customService.value.trim() || "custom-lab-service";
+      if (!rawLogs) {
+        triggerError.textContent = "Paste a stack trace or load the sample payload first.";
+        triggerError.classList.remove("hidden");
+        return;
+      }
+      const runBtn = document.querySelector("#run-custom-rca-btn");
+      runBtn.disabled = true;
+      runBtn.textContent = "Investigating custom payload…";
+      resetWorkspaceForInvestigation();
+      const restore = () => {
+        runBtn.disabled = false;
+        runBtn.textContent = "Run Live RCA on Payload";
+      };
+      try {
+        const response = await fetch("/incidents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scenario: "custom_payload",
+            service_name: serviceName,
+            raw_logs: rawLogs
+          })
+        });
+        const incident = await response.json();
+        if (!response.ok) throw new Error(incident.detail || "Unable to start custom RCA");
+        activeIncidentId = incident.incident_id;
+        loadIncidentHistory();
+        document.querySelector("#rca-incident-badge").textContent = `INC ${activeIncidentId.slice(0, 12).toUpperCase()}`;
+        document.querySelector("#rca-incident-badge").classList.remove("hidden");
+        document.querySelector("#incident-id").textContent = activeIncidentId.slice(0, 12).toUpperCase();
+        document.querySelector("#incident-service").textContent = serviceName;
+        document.querySelector("#incident-meta").classList.remove("hidden");
+        attachEventSource(activeIncidentId, 0, restore);
+      } catch (error) {
+        triggerError.textContent = error.message;
+        triggerError.classList.remove("hidden");
+        setFeedState("Request failed", "failed");
+        restore();
+      }
+    });
 
     approveButton.addEventListener("click", () => {
       if (!activeIncidentId) return;
@@ -864,7 +1242,10 @@
     }
 
     function updateClock() {
-      document.querySelector("#clock").textContent = `${formatIST(new Date(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })} IST`;
+      const now = new Date();
+      const utc = formatTimeZone(now, "UTC", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+      const ist = formatTimeZone(now, "Asia/Kolkata", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+      document.querySelector("#clock").textContent = `${utc} UTC · ${ist} IST`;
     }
     updateClock();
     setInterval(updateClock, 1000);

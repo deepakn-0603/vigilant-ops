@@ -60,6 +60,11 @@ def test_command_center_streams_rca_and_resolves_incident(monkeypatch) -> None:
             'event: complete\ndata: {"status":"AWAITING_APPROVAL"}' in events.text
         )
 
+        unauth_approval = client.post(f"/incidents/{incident_id}/approve")
+        assert unauth_approval.status_code == 401
+
+        guest = client.post("/auth/guest")
+        assert guest.status_code == 200
         approval = client.post(f"/incidents/{incident_id}/approve")
         assert approval.status_code == 200
         assert approval.json()["status"] == "RESOLVED"
@@ -111,3 +116,75 @@ def test_chaos_scenarios_write_distinct_logs_and_scrub_fake_credentials(
     assert "[REDACTED_TOKEN]" in scrubbed_logs
     assert "AKIAIOSFODNN7EXAMPLE" not in scrubbed_logs
     assert "demo-token-for-scrubber" not in scrubbed_logs
+
+
+def test_redact_preview_endpoint_and_zero_leak_lab_ui() -> None:
+    dirty = (
+        "ERROR redis://:supersecret@cache.prod:6379 "
+        "aws=AKIAIOSFODNN7EXAMPLE "
+        "jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.sig123 "
+        "owner=oncall@acme.com"
+    )
+    with TestClient(main.app) as client:
+        page = client.get("/")
+        preview = client.post("/api/redact-preview", json={"raw_text": dirty})
+
+    assert page.status_code == 200
+    assert "Zero-Leak Lab" in page.text
+    assert "Load Sample Dirty Payload" in page.text
+    assert "Preview Redaction Diff" in page.text
+    assert "Architecture &amp; Evals" in page.text
+    assert "5.00 / 5" in page.text
+    assert "Copy Fix" in page.text
+
+    assert preview.status_code == 200
+    payload = preview.json()
+    assert payload["redacted_count"] >= 4
+    assert "supersecret" not in payload["scrubbed_text"]
+    assert "AKIAIOSFODNN7EXAMPLE" not in payload["scrubbed_text"]
+    assert "oncall@acme.com" not in payload["scrubbed_text"]
+    assert "redis://:[REDACTED]@cache.prod:6379" in payload["scrubbed_text"]
+
+
+def test_custom_payload_rca_and_sse_after_cursor_resumption(
+    tmp_path, monkeypatch
+) -> None:
+    log_file = tmp_path / "logs" / "app.log"
+    monkeypatch.setattr(main, "LOG_FILE", log_file)
+    monkeypatch.setattr(tools, "LOG_FILE", log_file)
+    captured_alerts: list[AlertPayload] = []
+
+    def fake_stream_agent(alert: AlertPayload):
+        captured_alerts.append(alert)
+        yield {"type": "step", "step": 1, "message": "Scrubbed 1 sensitive values from logs", "latency_ms": 1.0, "kind": "success"}
+        yield {
+            "type": "report",
+            "report": {
+                "root_cause": "Pool exhausted by slow query.",
+                "confidence_score": 0.89,
+                "affected_service": alert.affected_service,
+                "evidence": ["PoolAcquireTimeoutError"],
+                "suggested_fix": "Add statement timeout.",
+            },
+        }
+
+    monkeypatch.setattr(main, "stream_agent", fake_stream_agent)
+    with TestClient(main.app) as client:
+        started = client.post(
+            "/incidents",
+            json={
+                "scenario": "custom_payload",
+                "service_name": "payments-api",
+                "raw_logs": "PoolAcquireTimeoutError key=AKIAIOSFODNN7EXAMPLE",
+            },
+        )
+        assert started.status_code == 202
+        incident_id = started.json()["incident_id"]
+
+        resumed = client.get(f"/incidents/{incident_id}/events?after=2")
+
+    assert len(captured_alerts) == 1
+    assert "AKIAIOSFODNN7EXAMPLE" not in captured_alerts[0].error_message
+    assert "event: incident" not in resumed.text
+    assert "event: report" in resumed.text
+    assert "id: " in resumed.text

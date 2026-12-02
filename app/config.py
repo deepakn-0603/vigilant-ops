@@ -13,12 +13,15 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    environment: str = "development"
+    allow_unsigned_webhooks: bool = False
     slack_webhook_url: SecretStr | None = None
     github_webhook_secret: SecretStr | None = None
     github_token: SecretStr | None = None
     default_github_repo: str | None = None
     github_client_id: str | None = None
     github_client_secret: SecretStr | None = None
+    mcp_auth_token: SecretStr | None = None
     session_secret: SecretStr = Field(
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32))
     )
@@ -30,6 +33,7 @@ class Settings(BaseSettings):
         "default_github_repo",
         "github_client_id",
         "github_client_secret",
+        "mcp_auth_token",
         mode="before",
     )
     @classmethod

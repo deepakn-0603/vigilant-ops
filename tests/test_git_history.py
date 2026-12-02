@@ -125,3 +125,59 @@ def test_check_git_history_returns_safe_fallback_when_github_fails(
     )
 
     assert tools.check_git_history() == tools.GITHUB_HISTORY_FALLBACK
+
+
+def test_check_git_history_fetches_commit_diff_and_scrubs_secrets(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "default_github_repo", None)
+    monkeypatch.setattr(settings, "github_token", None)
+    requested_urls: list[str] = []
+
+    def fake_get(url, **kwargs):
+        requested_urls.append(url)
+        return SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {
+                "sha": "9f2c1ab000000000",
+                "commit": {
+                    "author": {"name": "Dev", "date": "2026-11-28T00:00:00Z"},
+                    "message": "Update DB config",
+                },
+                "files": [
+                    {
+                        "filename": "app/config.py",
+                        "status": "modified",
+                        "patch": "+DATABASE_URL=redis://:secretpass@redis:6379",
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr(tools.httpx, "get", fake_get)
+
+    history = tools.check_git_history(
+        repository="acme/checkout-api",
+        commit_sha="9f2c1ab000000000",
+        include_diffs=True,
+    )
+
+    assert requested_urls == [
+        "https://api.github.com/repos/acme/checkout-api/commits/9f2c1ab000000000"
+    ]
+    assert "[modified] app/config.py" in history
+    assert "secretpass" not in history
+    assert "redis://:[REDACTED]@redis:6379" in history
+
+
+def test_check_git_history_handles_git_timeout(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "default_github_repo", None)
+    monkeypatch.setattr(settings, "github_token", None)
+
+    def raise_timeout(*args, **kwargs):
+        assert kwargs.get("timeout") == 5
+        raise subprocess.TimeoutExpired(cmd="git", timeout=5)
+
+    monkeypatch.setattr(tools.subprocess, "run", raise_timeout)
+
+    assert tools.check_git_history() == tools.GITHUB_HISTORY_FALLBACK

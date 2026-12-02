@@ -1,6 +1,7 @@
 """SQLite persistence for incident records and their event traces."""
 
 import json
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -8,8 +9,21 @@ from pathlib import Path
 from typing import Any, Iterator, Literal
 
 DB_PATH = Path(__file__).resolve().parents[1] / "incidents.db"
-IncidentStatus = Literal["OPEN", "ANALYZING", "AWAITING_APPROVAL", "RESOLVED"]
-VALID_STATUSES = {"OPEN", "ANALYZING", "AWAITING_APPROVAL", "RESOLVED"}
+IncidentStatus = Literal[
+    "OPEN",
+    "ANALYZING",
+    "AWAITING_APPROVAL",
+    "RESOLVED",
+    "FAILED",
+]
+VALID_STATUSES = {
+    "OPEN",
+    "ANALYZING",
+    "AWAITING_APPROVAL",
+    "RESOLVED",
+    "FAILED",
+}
+_SCRUBBED_MESSAGE_RE = re.compile(r"\bScrubbed\s+(\d+)\s+sensitive\s+values\b")
 
 
 def _connect() -> sqlite3.Connection:
@@ -17,6 +31,8 @@ def _connect() -> sqlite3.Connection:
     connection = sqlite3.connect(DB_PATH, timeout=10)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA busy_timeout = 10000")
+    connection.execute("PRAGMA journal_mode = WAL")
+    connection.execute("PRAGMA synchronous = NORMAL")
     return connection
 
 
@@ -33,35 +49,130 @@ def _connection() -> Iterator[sqlite3.Connection]:
         connection.close()
 
 
-def initialize_database() -> None:
-    """Create the incidents table when it does not already exist."""
-    with _connection() as connection:
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS incidents (
-                id TEXT PRIMARY KEY,
-                service_name TEXT NOT NULL,
-                status TEXT NOT NULL CHECK (
-                    status IN ('OPEN', 'ANALYZING', 'AWAITING_APPROVAL', 'RESOLVED')
-                ),
-                created_at TEXT NOT NULL,
-                resolved_at TEXT,
-                trace_events TEXT NOT NULL DEFAULT '[]',
-                rca_report TEXT,
-                approved_by TEXT
-            )
-            """
+def _create_incidents_table(connection: sqlite3.Connection, table_name: str = "incidents") -> None:
+    connection.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS {table_name} (
+            id TEXT PRIMARY KEY,
+            service_name TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (
+                status IN ('OPEN', 'ANALYZING', 'AWAITING_APPROVAL', 'RESOLVED', 'FAILED')
+            ),
+            created_at TEXT NOT NULL,
+            resolved_at TEXT,
+            trace_events TEXT NOT NULL DEFAULT '[]',
+            rca_report TEXT,
+            approved_by TEXT
         )
+        """
+    )
+
+
+def initialize_database() -> None:
+    """Create or migrate the incidents table and enable WAL persistence."""
+    with _connection() as connection:
+        _create_incidents_table(connection)
         columns = {
             row["name"]
             for row in connection.execute("PRAGMA table_info(incidents)").fetchall()
         }
         if "approved_by" not in columns:
             connection.execute("ALTER TABLE incidents ADD COLUMN approved_by TEXT")
+
+        table_row = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'incidents'"
+        ).fetchone()
+        table_sql = table_row["sql"] if table_row is not None else ""
+        if "'FAILED'" not in table_sql:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("DROP TABLE IF EXISTS incidents_migrated")
+            _create_incidents_table(connection, "incidents_migrated")
+            connection.execute(
+                """
+                INSERT INTO incidents_migrated (
+                    id, service_name, status, created_at, resolved_at,
+                    trace_events, rca_report, approved_by
+                )
+                SELECT
+                    id, service_name, status, created_at, resolved_at,
+                    trace_events, rca_report, approved_by
+                FROM incidents
+                """
+            )
+            connection.execute("DROP TABLE incidents")
+            connection.execute("ALTER TABLE incidents_migrated RENAME TO incidents")
+
         connection.execute(
             "CREATE INDEX IF NOT EXISTS incidents_created_at_idx "
             "ON incidents(created_at DESC)"
         )
+
+
+def check_health() -> bool:
+    """Verify SQLite connectivity with a lightweight read query."""
+    with _connection() as connection:
+        row = connection.execute("SELECT 1").fetchone()
+    return row is not None and row[0] == 1
+
+
+def get_metrics() -> dict[str, Any]:
+    """Compute operational incident, latency, and PII-redaction metrics."""
+    status_counts = {
+        "OPEN": 0,
+        "ANALYZING": 0,
+        "AWAITING_APPROVAL": 0,
+        "RESOLVED": 0,
+        "FAILED": 0,
+    }
+    rca_latencies_ms: list[float] = []
+    total_scrubbed_secrets = 0
+
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT status, trace_events, rca_report FROM incidents"
+        ).fetchall()
+
+    for row in rows:
+        status = row["status"]
+        if status in status_counts:
+            status_counts[status] += 1
+        events = json.loads(row["trace_events"])
+        incident_latency_ms = 0.0
+        has_step_latency = False
+        for event in events:
+            if not isinstance(event, dict):
+                continue
+            data = event.get("data")
+            if not isinstance(data, dict):
+                continue
+            if event.get("event") == "step":
+                latency = data.get("latency_ms")
+                if isinstance(latency, (int, float)):
+                    incident_latency_ms += float(latency)
+                    has_step_latency = True
+                scrubbed = data.get("scrubbed_count")
+                if isinstance(scrubbed, int):
+                    total_scrubbed_secrets += scrubbed
+                else:
+                    message = data.get("message")
+                    if isinstance(message, str):
+                        match = _SCRUBBED_MESSAGE_RE.search(message)
+                        if match:
+                            total_scrubbed_secrets += int(match.group(1))
+        if has_step_latency and row["rca_report"] is not None:
+            rca_latencies_ms.append(incident_latency_ms)
+
+    average_latency = (
+        round(sum(rca_latencies_ms) / len(rca_latencies_ms), 2)
+        if rca_latencies_ms
+        else 0.0
+    )
+    return {
+        "total_incidents": len(rows),
+        "incidents_by_status": status_counts,
+        "average_rca_latency_ms": average_latency,
+        "total_scrubbed_secrets": total_scrubbed_secrets,
+    }
 
 
 def _decode_incident(row: sqlite3.Row) -> dict[str, Any]:

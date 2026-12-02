@@ -1,13 +1,17 @@
 """FastAPI entry point and incident streaming API."""
 
+import asyncio
+from collections import OrderedDict
 import hashlib
 import hmac
 import json
 import logging
+import re
 import secrets
+from threading import Lock
 import time
 from contextlib import asynccontextmanager
-from collections.abc import AsyncGenerator, Iterator
+from collections.abc import AsyncGenerator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -15,7 +19,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import (
     FileResponse,
     JSONResponse,
@@ -29,24 +33,70 @@ from starlette.routing import Mount
 from app.agent.graph import run_agent, stream_agent
 from app.config import settings
 from app import database
-from app.guardrails.scrubber import scrub_sensitive_data
+from app.guardrails.scrubber import scrub_rca_report, scrub_sensitive_data
 from app.mock_service import (
     simulate_bad_git_commit_deploy,
     simulate_db_crash,
     simulate_redis_memory_spike,
 )
-from app.mcp_server import create_mcp_asgi_app, create_mcp_server
+from app.mcp_server import create_mcp_asgi_app, get_mcp_metadata, mcp
 from app.notifications.slack import notify_slack
-from app.schemas import AlertPayload, IncidentTrigger, RCAReport
+from app.schemas import AlertPayload, IncidentTrigger, RCAReport, RedactPreviewRequest
+
+_REDACTION_BADGE_RE = re.compile(
+    r"\[REDACTED(?:_(?:SECRET|TOKEN|DB_URI|EMAIL|IP|PRIVATE_KEY|WEBHOOK))?\]"
+)
 
 logger = logging.getLogger(__name__)
+
+_MAX_WEBHOOK_BYTES = 256 * 1024
+_MAX_WEBHOOK_DELIVERIES = 2048
+_WEBHOOK_DELIVERIES: OrderedDict[str, float] = OrderedDict()
+_WEBHOOK_DELIVERY_LOCK = Lock()
+
+
+class TokenBucketRateLimiter:
+    """Thread-safe in-memory per-client token bucket rate limiter."""
+
+    def __init__(self, capacity: float, refill_per_second: float) -> None:
+        self.capacity = capacity
+        self.refill_per_second = refill_per_second
+        self._buckets: dict[str, tuple[float, float]] = {}
+        self._lock = Lock()
+
+    def allow(self, key: str) -> tuple[bool, int]:
+        now = time.monotonic()
+        with self._lock:
+            tokens, last_updated = self._buckets.get(key, (self.capacity, now))
+            elapsed = max(0.0, now - last_updated)
+            tokens = min(self.capacity, tokens + elapsed * self.refill_per_second)
+            if tokens >= 1.0:
+                self._buckets[key] = (tokens - 1.0, now)
+                return True, 0
+            retry_after = max(1, int((1.0 - tokens) / self.refill_per_second) + 1)
+            self._buckets[key] = (tokens, now)
+            return False, retry_after
+
+    def reset(self) -> None:
+        with self._lock:
+            self._buckets.clear()
+
+
+incident_rate_limiter = TokenBucketRateLimiter(capacity=20.0, refill_per_second=1.0)
+mcp_rate_limiter = TokenBucketRateLimiter(capacity=60.0, refill_per_second=2.0)
+
+
+def clear_webhook_deliveries() -> None:
+    """Clear recorded webhook delivery IDs (primarily for tests)."""
+    with _WEBHOOK_DELIVERY_LOCK:
+        _WEBHOOK_DELIVERIES.clear()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    active_mcp = create_mcp_server()
-    mcp_mount.app = active_mcp.streamable_http_app()
-    async with active_mcp.session_manager.run():
+    mcp._session_manager = None
+    mcp_mount.app = mcp.streamable_http_app()
+    async with mcp.session_manager.run():
         yield
 
 
@@ -55,6 +105,42 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def security_and_rate_limit_middleware(request: Request, call_next):
+    """Apply optional MCP bearer auth and token-bucket rate limits."""
+    path = request.url.path
+    method = request.method.upper()
+    client_ip = request.client.host if request.client else "unknown"
+
+    is_mcp_transport = (path == "/mcp" or path.startswith("/mcp/")) and path != "/mcp/info"
+    if is_mcp_transport:
+        if settings.mcp_auth_token is not None:
+            auth_header = request.headers.get("Authorization", "")
+            expected = f"Bearer {settings.mcp_auth_token.get_secret_value()}"
+            if not hmac.compare_digest(auth_header, expected):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Valid MCP Bearer token required"},
+                )
+        allowed, retry_after = mcp_rate_limiter.allow(f"{client_ip}:mcp")
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "MCP rate limit exceeded. Retry shortly."},
+                headers={"Retry-After": str(retry_after)},
+            )
+    elif method == "POST" and (path == "/incidents" or path.startswith("/simulate/")):
+        allowed, retry_after = incident_rate_limiter.allow(f"{client_ip}:incidents")
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Incident trigger rate limit exceeded. Retry shortly."},
+                headers={"Retry-After": str(retry_after)},
+            )
+
+    return await call_next(request)
 mcp_asgi_app = create_mcp_asgi_app()
 TEMPLATE_FILE = Path(__file__).resolve().parent / "templates" / "index.html"
 LOG_FILE = Path(__file__).resolve().parents[1] / "logs" / "app.log"
@@ -79,28 +165,35 @@ def command_center() -> FileResponse:
     return FileResponse(TEMPLATE_FILE)
 
 
+@app.get("/health", include_in_schema=False)
+def health_check() -> Response:
+    """Verify SQLite connectivity for container and load-balancer probes."""
+    try:
+        connected = database.check_health()
+    except Exception:
+        logger.exception("Health check database query failed")
+        connected = False
+    if not connected:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "db": "disconnected", "version": app.version},
+        )
+    return JSONResponse(
+        status_code=200,
+        content={"status": "ok", "db": "connected", "version": app.version},
+    )
+
+
+@app.get("/metrics", include_in_schema=False)
+def operational_metrics() -> dict[str, Any]:
+    """Return lightweight operational counters for incidents, latency, and redactions."""
+    return database.get_metrics()
+
+
 @app.get("/mcp/info", include_in_schema=False)
 def mcp_info() -> dict[str, Any]:
     """Describe the MCP endpoint and its available tools for browser visitors."""
-    return {
-        "name": "VigilantOps SRE MCP",
-        "server_url": "/mcp",
-        "transport": "Streamable HTTP",
-        "tools": [
-            {
-                "name": "list_recent_incidents",
-                "description": "List recent incidents and their RCA status from SQLite.",
-            },
-            {
-                "name": "inspect_sanitized_logs",
-                "description": "Read recent logs after PII and secret redaction.",
-            },
-            {
-                "name": "trigger_rca_investigation",
-                "description": "Create an incident and run an RCA investigation.",
-            },
-        ],
-    }
+    return get_mcp_metadata()
 
 
 @app.get("/auth/github")
@@ -218,13 +311,50 @@ def current_operator(request: Request) -> dict[str, Any]:
     return {"authenticated": operator is not None, "operator": operator}
 
 
+@app.post("/api/redact-preview")
+def redact_preview(payload: RedactPreviewRequest) -> dict[str, Any]:
+    """Preview PII and secret redaction on user-supplied logs without persisting them."""
+    scrubbed = scrub_sensitive_data(payload.raw_text)
+    tags = _REDACTION_BADGE_RE.findall(scrubbed)
+    return {
+        "raw_text": payload.raw_text,
+        "scrubbed_text": scrubbed,
+        "redacted_count": len(tags),
+        "redacted_tags": sorted(set(tags)),
+    }
+
+
 @app.post("/incidents", status_code=202)
 def start_incident(
     trigger: IncidentTrigger,
     background_tasks: BackgroundTasks,
 ) -> dict[str, str]:
-    """Start a chaos scenario and queue its live investigation."""
+    """Start a chaos scenario or Zero-Leak Lab custom payload investigation."""
     incident_id = uuid4().hex
+    if trigger.scenario == "custom_payload":
+        raw_logs = (trigger.raw_logs or "").strip()
+        service = scrub_sensitive_data(
+            (trigger.service_name or "custom-lab-service").strip()
+        )
+        first_line = scrub_sensitive_data(raw_logs.splitlines()[0][:240])
+        initial_event = {
+            "event": "incident",
+            "data": {
+                "incident_id": incident_id,
+                "service": service,
+                "error": f"Zero-Leak Lab payload: {first_line}",
+                "scenario": "custom_payload",
+            },
+        }
+        incident = database.create_incident(incident_id, service, initial_event)
+        background_tasks.add_task(
+            _process_custom_incident,
+            incident_id,
+            service,
+            raw_logs,
+        )
+        return {"incident_id": incident_id, "status": incident["status"]}
+
     initial_event = {
         "event": "incident",
         "data": {
@@ -250,11 +380,20 @@ def recent_incidents() -> list[dict[str, Any]]:
 
 
 @app.get("/incidents/{incident_id}/events")
-def incident_events(incident_id: str) -> StreamingResponse:
+def incident_events(
+    incident_id: str,
+    request: Request,
+    after: int = Query(default=0, ge=0),
+) -> StreamingResponse:
     """Stream sanitized progress and RCA events using Server-Sent Events."""
     _get_incident(incident_id)
+    start_cursor = after
+    if start_cursor == 0:
+        last_event_id = request.headers.get("Last-Event-ID", "").strip()
+        if last_event_id.isdigit():
+            start_cursor = int(last_event_id)
     return StreamingResponse(
-        _incident_event_stream(incident_id),
+        _incident_event_stream(incident_id, start_cursor=start_cursor),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
@@ -272,8 +411,16 @@ def approve_rollback(
             status_code=409,
             detail=f"Incident cannot be approved while status is {incident['status']}",
         )
-    operator = _operator_from_request(request) if request is not None else None
-    approved_by = operator["username"] if operator else "@guest-operator"
+    if request is not None:
+        operator = _operator_from_request(request)
+        if operator is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Operator sign-in or guest demo session required to approve rollback",
+            )
+        approved_by = operator["username"]
+    else:
+        approved_by = "@guest-operator"
     message = "Rollback approved and simulated successfully."
     updated = database.update_incident(
         incident_id,
@@ -331,7 +478,7 @@ def simulate_database_crash() -> RCAReport:
         event={"event": "step", "data": {"message": "Generating structured RCA"}},
     )
     try:
-        report = run_agent(alert)
+        report = scrub_rca_report(run_agent(alert))
         database.update_incident(
             incident_id,
             status="AWAITING_APPROVAL",
@@ -353,10 +500,10 @@ def simulate_database_crash() -> RCAReport:
     except (ValueError, RuntimeError) as error:
         database.update_incident(
             incident_id,
-            status="OPEN",
+            status="FAILED",
             event={
                 "event": "complete",
-                "data": {"status": "OPEN", "message": "Analysis failed"},
+                "data": {"status": "FAILED", "message": "Analysis failed"},
             },
         )
         raise HTTPException(status_code=503, detail=str(error)) from error
@@ -368,7 +515,24 @@ async def github_webhook(
     background_tasks: BackgroundTasks,
 ) -> dict[str, str]:
     """Accept GitHub push and workflow-run events; investigate failed workflows."""
+    content_length = request.headers.get("Content-Length")
+    if content_length is not None:
+        try:
+            if int(content_length) > _MAX_WEBHOOK_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Webhook payload exceeds 256 KB limit",
+                )
+        except ValueError:
+            pass
+
     raw_body = await request.body()
+    if len(raw_body) > _MAX_WEBHOOK_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Webhook payload exceeds 256 KB limit",
+        )
+
     secret = settings.github_webhook_secret
     if secret is not None:
         signature = request.headers.get("X-Hub-Signature-256", "")
@@ -379,6 +543,26 @@ async def github_webhook(
         ).hexdigest()
         if not hmac.compare_digest(signature, expected_signature):
             raise HTTPException(status_code=401, detail="Invalid GitHub webhook signature")
+    elif (
+        settings.environment.strip().lower() == "production"
+        and not settings.allow_unsigned_webhooks
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="GitHub webhook signature verification is required in production",
+        )
+
+    delivery_id = request.headers.get("X-GitHub-Delivery", "").strip()
+    if delivery_id:
+        with _WEBHOOK_DELIVERY_LOCK:
+            if delivery_id in _WEBHOOK_DELIVERIES:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Duplicate X-GitHub-Delivery replay rejected",
+                )
+            _WEBHOOK_DELIVERIES[delivery_id] = time.monotonic()
+            while len(_WEBHOOK_DELIVERIES) > _MAX_WEBHOOK_DELIVERIES:
+                _WEBHOOK_DELIVERIES.popitem(last=False)
 
     try:
         payload = json.loads(raw_body)
@@ -442,18 +626,29 @@ async def github_webhook(
             status_code=400,
             detail="Failed workflow must include repository, branch, and commit SHA",
         )
-    summary = (
-        f"GitHub Actions workflow failed: {workflow_name}; "
-        f"repository={repository_name}; branch={branch}; commit={commit_sha}; "
-        f"failure_summary={failure_detail or 'workflow concluded with failure'}"
+    safe_repo = scrub_sensitive_data(repository_name)
+    safe_workflow = scrub_sensitive_data(str(workflow_name))
+    safe_branch = scrub_sensitive_data(branch)
+    safe_commit = scrub_sensitive_data(commit_sha)
+    safe_detail = scrub_sensitive_data(
+        str(failure_detail or "workflow concluded with failure")
     )
-    if isinstance(run_url, str) and run_url:
-        summary += f"; run_url={run_url}"
+    safe_url = scrub_sensitive_data(run_url) if isinstance(run_url, str) and run_url else ""
+
+    summary = (
+        f"GitHub Actions workflow failed: {safe_workflow}; "
+        f"repository={safe_repo}; branch={safe_branch}; commit={safe_commit}; "
+        f"failure_summary={safe_detail}"
+    )
+    if safe_url:
+        summary += f"; run_url={safe_url}"
 
     incident_id = uuid4().hex
     alert = AlertPayload(
-        affected_service=repository_name,
+        affected_service=safe_repo,
         error_message=scrub_sensitive_data(summary),
+        repository=safe_repo,
+        commit_sha=commit_sha.strip(),
     )
     database.create_incident(
         incident_id,
@@ -476,11 +671,11 @@ async def github_webhook(
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                     "level": "ERROR",
                     "event": "github_workflow_failure",
-                    "repository": repository_name,
-                    "workflow": workflow_name,
-                    "branch": branch,
-                    "commit_sha": commit_sha,
-                    "failure_url": run_url or "",
+                    "repository": safe_repo,
+                    "workflow": safe_workflow,
+                    "branch": safe_branch,
+                    "commit_sha": safe_commit,
+                    "failure_url": safe_url,
                 },
                 separators=(",", ":"),
             )
@@ -490,65 +685,100 @@ async def github_webhook(
     return {"incident_id": incident_id, "status": "OPEN"}
 
 
+def _run_streamed_rca(
+    incident_id: str,
+    alert: AlertPayload,
+    scenario_label: str,
+) -> None:
+    """Execute stream_agent for an alert and persist sanitized trace and RCA events."""
+    database.update_incident(
+        incident_id,
+        status="ANALYZING",
+        event={
+            "event": "incident",
+            "data": {
+                "service": alert.affected_service,
+                "error": alert.error_message,
+                "scenario": scenario_label,
+            },
+        },
+    )
+    received_report = False
+    for event in stream_agent(alert):
+        event_type = event.pop("type")
+        if event_type == "report":
+            report = scrub_rca_report(RCAReport.model_validate(event["report"]))
+            report_json = report.model_dump(mode="json")
+            event["report"] = report_json
+            received_report = True
+            database.update_incident(
+                incident_id,
+                status="AWAITING_APPROVAL",
+                rca_report=report_json,
+                event={"event": event_type, "data": event},
+            )
+            database.append_trace_event(
+                incident_id,
+                {
+                    "event": "complete",
+                    "data": {"status": "AWAITING_APPROVAL"},
+                },
+            )
+            _notify_slack(report, incident_id)
+        else:
+            database.append_trace_event(
+                incident_id,
+                {"event": event_type, "data": event},
+            )
+    if not received_report:
+        raise RuntimeError("Incident analysis completed without an RCA report")
+
+
+def _mark_incident_failed(incident_id: str) -> None:
+    database.update_incident(
+        incident_id,
+        status="FAILED",
+        event={
+            "event": "analysis_error",
+            "data": {
+                "message": "Agent analysis failed. Check server logs for details."
+            },
+        },
+    )
+    database.append_trace_event(
+        incident_id,
+        {"event": "complete", "data": {"status": "FAILED"}},
+    )
+
+
 def _process_incident(incident_id: str, scenario: str) -> None:
     try:
         alert = SCENARIOS[scenario]()
-        database.update_incident(
-            incident_id,
-            status="ANALYZING",
-            event={
-                "event": "incident",
-                "data": {
-                    "service": alert.affected_service,
-                    "error": alert.error_message,
-                    "scenario": scenario,
-                },
-            },
-        )
-        received_report = False
-        for event in stream_agent(alert):
-            event_type = event.pop("type")
-            if event_type == "report":
-                report = RCAReport.model_validate(event["report"])
-                report_json = report.model_dump(mode="json")
-                received_report = True
-                database.update_incident(
-                    incident_id,
-                    status="AWAITING_APPROVAL",
-                    rca_report=report_json,
-                    event={"event": event_type, "data": event},
-                )
-                database.append_trace_event(
-                    incident_id,
-                    {
-                        "event": "complete",
-                        "data": {"status": "AWAITING_APPROVAL"},
-                    },
-                )
-                _notify_slack(report, incident_id)
-            else:
-                database.append_trace_event(
-                    incident_id,
-                    {"event": event_type, "data": event},
-                )
-        if not received_report:
-            raise RuntimeError("Incident analysis completed without an RCA report")
+        _run_streamed_rca(incident_id, alert, scenario)
     except Exception:
         logger.exception("Incident %s failed during analysis", incident_id)
-        database.update_incident(
-            incident_id,
-            status="OPEN",
-            event={
-                "event": "analysis_error",
-                "data": {
-                    "message": "Agent analysis failed. Check server logs for details."
-                },
-            },
-        )
-        database.append_trace_event(
-            incident_id,
-            {"event": "complete", "data": {"status": "OPEN"}},
-        )
+        _mark_incident_failed(incident_id)
+
+
+def _process_custom_incident(
+    incident_id: str,
+    service: str,
+    raw_logs: str,
+) -> None:
+    """Persist raw custom lab logs to app.log so the scrubber processes them live."""
+    try:
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with LOG_FILE.open("a", encoding="utf-8") as log_file:
+            log_file.write(
+                f"{datetime.now(timezone.utc).isoformat()} ERROR [{service}] "
+                f"{raw_logs}\n\n"
+            )
+        summary = scrub_sensitive_data(raw_logs.splitlines()[0][:500]) or "Custom incident"
+        alert = AlertPayload(affected_service=service, error_message=summary)
+        _run_streamed_rca(incident_id, alert, "custom_payload")
+    except Exception:
+        logger.exception("Custom incident %s failed during analysis", incident_id)
+        _mark_incident_failed(incident_id)
 
 
 def _process_github_incident(
@@ -562,7 +792,7 @@ def _process_github_incident(
             status="ANALYZING",
             event={"event": "status", "data": {"status": "ANALYZING"}},
         )
-        report = run_agent(alert)
+        report = scrub_rca_report(run_agent(alert))
         report_json = report.model_dump(mode="json")
         database.update_incident(
             incident_id,
@@ -579,21 +809,23 @@ def _process_github_incident(
         logger.exception("GitHub incident %s failed during RCA", incident_id)
         database.update_incident(
             incident_id,
-            status="OPEN",
+            status="FAILED",
             event={
                 "event": "analysis_error",
-                "data": {"message": "Agent analysis failed."},
+                "data": {
+                    "message": "Agent analysis failed. Check server logs for details."
+                },
             },
         )
         database.append_trace_event(
             incident_id,
-            {"event": "complete", "data": {"status": "OPEN"}},
+            {"event": "complete", "data": {"status": "FAILED"}},
         )
 
 
 def _notify_slack(report: RCAReport, incident_id: str | None = None) -> None:
     try:
-        notify_slack(report)
+        notify_slack(scrub_rca_report(report))
     except (httpx.HTTPError, ValueError):
         logger.exception("Slack notification failed after RCA completion")
         if incident_id is not None:
@@ -690,29 +922,53 @@ def _get_incident(incident_id: str) -> dict[str, Any]:
     return incident
 
 
-def _incident_event_stream(incident_id: str) -> Iterator[str]:
-    cursor = 0
+_SSE_POLL_INTERVAL_SECONDS = 0.5
+_SSE_MAX_DURATION_SECONDS = 120.0
+
+
+async def _incident_event_stream(
+    incident_id: str,
+    max_duration_seconds: float | None = None,
+    start_cursor: int = 0,
+) -> AsyncGenerator[str, None]:
+    cursor = max(0, start_cursor)
+    started_at = time.monotonic()
+    timeout_seconds = (
+        _SSE_MAX_DURATION_SECONDS
+        if max_duration_seconds is None
+        else max_duration_seconds
+    )
     while True:
-        incident = database.get_incident(incident_id)
+        incident = await asyncio.to_thread(database.get_incident, incident_id)
         if incident is None:
             return
         events = incident["trace_events"][cursor:]
-        cursor += len(events)
-        if not events:
-            complete = any(
-                event.get("event") == "complete"
-                for event in incident["trace_events"]
-            )
-            if incident["status"] in {"AWAITING_APPROVAL", "RESOLVED"} or complete:
-                return
-            yield ": keep-alive\n\n"
-            time.sleep(0.5)
+        if events:
+            for item in events:
+                cursor += 1
+                yield (
+                    f"id: {cursor}\n"
+                    f"event: {item['event']}\n"
+                    f"data: {json.dumps(item['data'], separators=(',', ':'))}\n\n"
+                )
             continue
-        for item in events:
+        complete = any(
+            event.get("event") == "complete"
+            for event in incident["trace_events"]
+        )
+        if (
+            incident["status"] in {"AWAITING_APPROVAL", "RESOLVED", "FAILED"}
+            or complete
+        ):
+            return
+        if time.monotonic() - started_at >= timeout_seconds:
             yield (
-                f"event: {item['event']}\n"
-                f"data: {json.dumps(item['data'], separators=(',', ':'))}\n\n"
+                "event: analysis_error\n"
+                'data: {"message":"Event stream timed out waiting for completion."}\n\n'
             )
+            return
+        yield ": keep-alive\n\n"
+        await asyncio.sleep(_SSE_POLL_INTERVAL_SECONDS)
 
 
 mcp_mount = Mount("/", app=mcp_asgi_app)

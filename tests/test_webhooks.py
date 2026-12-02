@@ -230,3 +230,96 @@ def test_empty_webhook_settings_are_treated_as_unset() -> None:
 
     assert settings.slack_webhook_url is None
     assert settings.github_webhook_secret is None
+
+
+def test_production_rejects_unsigned_webhook_unless_explicitly_allowed(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(main.settings, "github_webhook_secret", None)
+    monkeypatch.setattr(main.settings, "environment", "production")
+    monkeypatch.setattr(main.settings, "allow_unsigned_webhooks", False)
+
+    with TestClient(main.app) as client:
+        rejected = client.post(
+            "/webhooks/github",
+            headers={"X-GitHub-Event": "workflow_run"},
+            json=_failure_payload(),
+        )
+    assert rejected.status_code == 403
+
+    monkeypatch.setattr(main.settings, "allow_unsigned_webhooks", True)
+    monkeypatch.setattr(main, "run_agent", lambda _alert: _report())
+    with TestClient(main.app) as client:
+        allowed = client.post(
+            "/webhooks/github",
+            headers={"X-GitHub-Event": "workflow_run"},
+            json=_failure_payload(),
+        )
+    assert allowed.status_code == 202
+
+
+def test_webhook_rejects_replay_and_oversized_payloads(monkeypatch) -> None:
+    main.clear_webhook_deliveries()
+    monkeypatch.setattr(main.settings, "github_webhook_secret", None)
+    monkeypatch.setattr(main.settings, "environment", "development")
+    monkeypatch.setattr(main, "run_agent", lambda _alert: _report())
+
+    with TestClient(main.app) as client:
+        first = client.post(
+            "/webhooks/github",
+            headers={
+                "X-GitHub-Event": "workflow_run",
+                "X-GitHub-Delivery": "delivery-123",
+            },
+            json=_failure_payload(),
+        )
+        replay = client.post(
+            "/webhooks/github",
+            headers={
+                "X-GitHub-Event": "workflow_run",
+                "X-GitHub-Delivery": "delivery-123",
+            },
+            json=_failure_payload(),
+        )
+        oversized = client.post(
+            "/webhooks/github",
+            content=b"{" + b"a" * (260 * 1024) + b"}",
+            headers={"Content-Type": "application/json"},
+        )
+
+    assert first.status_code == 202
+    assert replay.status_code == 409
+    assert oversized.status_code == 413
+
+
+def test_webhook_scrubs_logged_metadata_and_passes_commit_context(
+    monkeypatch, tmp_path
+) -> None:
+    main.clear_webhook_deliveries()
+    captured: list[object] = []
+    log_file = tmp_path / "logs" / "app.log"
+    monkeypatch.setattr(main, "LOG_FILE", log_file)
+    monkeypatch.setattr(main.settings, "github_webhook_secret", None)
+    monkeypatch.setattr(main.settings, "environment", "development")
+    monkeypatch.setattr(
+        main,
+        "run_agent",
+        lambda alert: (captured.append(alert), _report())[1],
+    )
+    payload = _failure_payload()
+    payload["workflow_run"]["display_title"] = (
+        "Deploy failed with ghp_0123456789abcdefghijklmnopqrstuvwxyz"
+    )
+
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/webhooks/github",
+            headers={"X-GitHub-Event": "workflow_run"},
+            json=payload,
+        )
+
+    assert response.status_code == 202
+    assert captured[0].repository == "acme/incident-service"
+    assert captured[0].commit_sha == "abc123def456"
+    raw_log = log_file.read_text(encoding="utf-8")
+    assert "ghp_0123456789" not in raw_log
